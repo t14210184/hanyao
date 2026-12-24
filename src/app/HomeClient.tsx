@@ -261,7 +261,7 @@ export default function HomeClient() {
               立刻填寫預約表單
             </h2>
             <p className="text-lg text-slate-400 mt-4 leading-relaxed">
-              請留下您的基本聯絡資料與空調需求，我們將指派專責工程師與您聯繫到府檢修或估價事宜。
+              填寫後會整理成 LINE 訊息，請在 LINE 按「傳送」，需求才會送達。
             </p>
           </div>
 

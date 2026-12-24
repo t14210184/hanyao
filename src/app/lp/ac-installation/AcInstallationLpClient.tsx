@@ -129,7 +129,7 @@ export default function AcInstallationLpClient() {
               預約免費到府場勘與安裝估價
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              留下您的基本資料，我們將指派技師以電話或簡訊與您聯繫約定場勘時間。
+              填寫後會整理成 LINE 訊息，請在 LINE 按「傳送」，需求才會送達。
             </p>
           </div>
           <ContactForm defaultService="ac-installation" formLocation="lp_ac_installation" />

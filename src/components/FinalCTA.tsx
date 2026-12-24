@@ -3,6 +3,7 @@
 import React from "react";
 import { siteConfig } from "@/data/site";
 import CTAButton from "./CTAButton";
+import { normalizeServiceType } from "@/lib/service-type";
 
 interface FinalCTAProps {
   serviceType?: string;
@@ -19,6 +20,15 @@ export default function FinalCTA({
   onPhoneClick,
   onLineClick
 }: FinalCTAProps) {
+  const service = normalizeServiceType(serviceType);
+  const freeServices = ["ac_installation", "ac_installation_pingtung", "ac_cleaning", "commercial_ac"];
+  const repairServices = ["ac_repair", "emergency_plumbing"];
+  const offer = service && freeServices.includes(service)
+    ? { badge: "到府場勘與估價免費", title: "先傳照片與需求，免費評估再決定", note: "偏遠地區如有車馬費，會事先告知。" }
+    : service && repairServices.includes(service)
+    ? { badge: "先說明檢測費，再安排到府", title: "冷氣或水電故障？先傳照片與症狀", note: "到府檢測費 300–500 元，委託維修可折抵，不施作則需支付。" }
+    : { badge: "先確認需求，再說明費用", title: "有空調或水電問題？先告訴我們現場狀況", note: "安裝、清洗、商用到府估價免費；冷氣維修及緊急水電檢測費為 300–500 元，委託維修可折抵，不施作則需支付。" };
+
   return (
     <section className="py-20 relative overflow-hidden bg-slate-900/40 border-t border-slate-900">
       {/* Background visual effects */}
@@ -29,13 +39,13 @@ export default function FinalCTA({
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
         <span className="text-xs font-bold text-sky-400 uppercase tracking-widest px-3 py-1 bg-sky-950/50 rounded-full border border-sky-900/30">
-          先確認需求，再說明費用
+          {offer.badge}
         </span>
         <h2 className="text-3xl font-extrabold text-white mt-6 tracking-tight sm:text-4xl">
-          有空調問題？先告訴我們現場狀況
+          {offer.title}
         </h2>
         <p className="text-lg text-slate-400 mt-4 leading-relaxed max-w-2xl mx-auto">
-          無論是冷氣故障，還是廠房空調規劃，都可以先來電或用 LINE 說明需求。到府時間與費用以確認結果為準。
+          先來電或用 LINE 說明需求；到府時間依當日排程安排，以確認結果為準。 <br />{offer.note}
         </p>
 
         {/* Buttons */}

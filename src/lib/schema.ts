@@ -33,6 +33,7 @@ export const businessNode = () => ({
         "name": "屏東縣"
       }
     ],
+    "openingHoursSpecification": { "@type": "OpeningHoursSpecification", ...siteConfig.openingHours },
     "address": { "@type": "PostalAddress", ...siteConfig.address }
   });
 
