@@ -1,5 +1,7 @@
 "use client";
 
+import { commercialSchedule } from "@/data/service-policy";
+
 import React, { useState, useEffect } from "react";
 import LandingHero from "@/components/LandingHero";
 import PriceFactorsSection from "@/components/PriceFactorsSection";
@@ -125,7 +127,7 @@ const faqItems = [
   {
     id: "comm-faq-3",
     question: "公司行號或工廠廠辦施工，可以配合非營業時間施作嗎？",
-    answer: "可以。為確保不影響您的企業日間辦公、產線運作或店面營業，我們可配合排定在夜間、週末或假日等非營業時段，進行主機吊裝、打洞配管與大型穿牆施工作業，以不干擾您的營運為首要目標。"
+    answer: commercialSchedule
   },
   {
     id: "comm-faq-4",
@@ -346,7 +348,7 @@ export default function CommercialAcLpClient() {
               商用空調工程常見問題解答
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              為您解答關於商用場勘流程、配合非營業時間施工以及維護合約等工程疑問。
+              為您解答關於商用場勘流程、營業時間內的施工排程以及維護合約等工程疑問。
             </p>
           </div>
           <FAQAccordion items={faqItems} />
