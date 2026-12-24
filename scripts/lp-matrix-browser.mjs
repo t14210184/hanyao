@@ -243,7 +243,8 @@ try {
             const x = document.createElement("p");
             x.dataset.qaLong = "1"; x.textContent = "QA long answer ".repeat(500);
             p.append(x);
-            const fullyVisible = p.clientHeight > 500 && p.scrollHeight <= p.clientHeight + 1;
+            const wrapper = p.parentElement;
+            const fullyVisible = p.clientHeight > 500 && p.scrollHeight <= p.clientHeight + 1 && wrapper.scrollHeight <= wrapper.clientHeight + 1;
             x.remove();
             return fullyVisible;
           });
@@ -267,9 +268,9 @@ try {
     await go(palette, "/lp/ac-repair/");
     const control = await visible(palette.page, "#contact-section button.line-cta");
     const lum = (rgb) => rgb.map(n => n / 255).map(n => n <= .04045 ? n / 12.92 : ((n + .055) / 1.055) ** 2.4).reduce((q,n,i) => q + n * [.2126,.7152,.0722][i], 0);
-    const checkColor = async (state, expected) => {
-      await palette.page.waitForFunction((b,bg) => getComputedStyle(b).backgroundColor === bg, {timeout:3000}, control, expected);
-      const colors = await control.evaluate(b => [getComputedStyle(b).color, getComputedStyle(b).backgroundColor, getComputedStyle(b).opacity]);
+    const checkColor = async (state, expected, target = control) => {
+      await palette.page.waitForFunction((b,bg) => getComputedStyle(b).backgroundColor === bg, {timeout:3000}, target, expected);
+      const colors = await target.evaluate(b => [getComputedStyle(b).color, getComputedStyle(b).backgroundColor, getComputedStyle(b).opacity]);
       const rgb = v => v.match(/\d+/g).slice(0,3).map(Number);
       const a = lum(rgb(colors[0])), z = lum(rgb(colors[1]));
       assert.equal(colors[2], "1", state);
@@ -288,8 +289,15 @@ try {
     await control.evaluate(b => { b.disabled = true; });
     await palette.page.mouse.up(); await palette.page.mouse.move(1,1);
     await checkColor("disabled", "rgb(71, 85, 105)");
+    const anchor = await visible(palette.page, "main a[href^='https://line.me/'][class*='bg-green-']");
+    await anchor.evaluate(a => a.scrollIntoView({block:"center"}));
+    await checkColor("hero anchor default", "rgb(22, 101, 52)", anchor);
+    await anchor.hover(); await checkColor("hero anchor hover", "rgb(20, 83, 45)", anchor);
+    await palette.page.mouse.move(1,1);
+    await palette.page.keyboard.press("Tab"); await anchor.focus();
+    await checkColor("hero anchor focus", "rgb(20, 83, 45)", anchor);
     noLeaks(palette);
-    console.log("PASS actual LINE button computed contrast (default/hover/focus/active/disabled)");
+    console.log("PASS actual LINE form CTA computed contrast (default/hover/focus/active/disabled), hero anchor (default/hover/focus)");
   } finally { await palette.context.close(); }
   for (const [origin, js, tags] of [[prod,true,1],[base,true,0],[base,false,0]]) {
     const f = await setup(1280, { origin, js });
