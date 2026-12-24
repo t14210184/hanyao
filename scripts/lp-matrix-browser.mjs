@@ -29,7 +29,13 @@ async function setup(width, { js = true, action = 200, origin = base } = {}) {
   const event = [];
   const routes = { line: [], tags: [], prepare: [], unexpected: [] };
   const consoleEntries = [];
-  page.on("console", message => consoleEntries.push(message.text()));
+  const consolePending = [];
+  page.on("console", message => {
+    consoleEntries.push(message.text());
+    // Chromium console.text may be a generic JSHandle; inspect serializable argument values too.
+    consolePending.push(Promise.all(message.args().map(arg => arg.jsonValue().catch(() => arg.toString())))
+      .then(args => consoleEntries.push(JSON.stringify(args))).catch(() => consoleEntries.push(message.text())));
+  });
   page.on("pageerror", error => consoleEntries.push(error.message));
   await page.setJavaScriptEnabled(js);
   await page.setViewport({ width, height: 900, isMobile: width < 600, hasTouch: width < 600 });
@@ -81,7 +87,7 @@ async function setup(width, { js = true, action = 200, origin = base } = {}) {
       } catch { return await req.respond({ status: 404, body: "fixture not found" }); }
     } catch { if (!req.isInterceptResolutionHandled()) await req.abort().catch(() => {}); }
   });
-  return { page, context, event, routes, origin, consoleEntries };
+  return { page, context, event, routes, origin, consoleEntries, consolePending };
 }
 const mainPhone = "main a[href^='tel:']";
 const sticky = "div.md\\:hidden.fixed.bottom-0";
@@ -95,7 +101,8 @@ const wait = async (fn) => {
 };
 const dataEvent = (events, kind, service) => events.find((candidate) => candidate.event === kind && candidate.service_type === service);
 const prefix = "https://line.me/R/oaMessage/%40451vpomq/?";
-const noLeaks = ({routes,event,consoleEntries}) => {
+const noLeaks = async ({routes,event,consoleEntries,consolePending}) => {
+  await Promise.all(consolePending);
   assert.equal(routes.tags.length, 0, "preview must have zero production GTM calls");
   for (const item of sample) {
     assert.ok(!JSON.stringify(event).includes(item));
@@ -169,7 +176,7 @@ try {
       } else {
         await wait(() => f.routes.line.some((url) => decodeURIComponent(url).includes(sample[2])));
       }
-      noLeaks(f);
+      await noLeaks(f);
       console.log("PASS", width, uri);
     } finally { await f.context.close(); }
   }
@@ -180,7 +187,7 @@ try {
       await (await visible(f.page, sticky + " a[href*='line.me']")).click();
       await wait(() => f.routes.line.find((url) => url.includes("/R/ti/p/")));
       assert.ok(f.event.some((item) => item.prepare_status === "fail" && item.handoff_type === "profile_fallback"));
-      noLeaks(f);
+      await noLeaks(f);
     } finally { await f.context.close(); }
   }
   // Real same tab/session browser storage and production tracking code; only wall clock is synthetic.
@@ -206,7 +213,7 @@ try {
     await clickPhone();
     await wait(() => phones().length === 2);
     assert.equal(phones()[1].service_type, "ac_installation");
-    noLeaks(cross);
+    await noLeaks(cross);
     console.log("PASS same tab cross-page phone dedupe (29s blocked, 31s accepted)");
   } finally { await cross.context.close(); }
 
@@ -296,7 +303,7 @@ try {
     await palette.page.mouse.move(1,1);
     await palette.page.keyboard.press("Tab"); await anchor.focus();
     await checkColor("hero anchor focus", "rgb(20, 83, 45)", anchor);
-    noLeaks(palette);
+    await noLeaks(palette);
     console.log("PASS actual LINE form CTA computed contrast (default/hover/focus/active/disabled), hero anchor (default/hover/focus)");
   } finally { await palette.context.close(); }
   for (const [origin, js, tags] of [[prod,true,1],[base,true,0],[base,false,0]]) {
