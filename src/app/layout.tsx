@@ -1,7 +1,6 @@
 import { businessNode } from "@/lib/schema";
 import type { Metadata } from "next";
 import Script from "next/script";
-import { GoogleTagManager } from "@next/third-parties/google";
 import "./globals.css";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
@@ -9,6 +8,17 @@ import MobileStickyCTA from "@/components/MobileStickyCTA";
 import AttributionBootstrap from "@/components/AttributionBootstrap";
 import JsonLd from "@/components/JsonLd";
 import { siteConfig } from "@/data/site";
+
+const productionTagManager = [
+  'if (location.hostname === "www.xusen.pro") {',
+  '  window.dataLayer = window.dataLayer || [];',
+  '  window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });',
+  '  var tag = document.createElement("script");',
+  '  tag.async = true;',
+  '  tag.src = "https://www.googletagmanager.com/gtm.js?id=" + encodeURIComponent(' + JSON.stringify(siteConfig.gtmId) + ');',
+  '  document.head.appendChild(tag);',
+  '}',
+].join("\n");
 
 export const metadata: Metadata = {
   // title 與 description 由各頁面自行定義（移除全域預設以避免雙重輸出）
@@ -33,22 +43,15 @@ export default function RootLayout({
 
   return (
     <html lang="zh-Hant-TW" className="h-full scroll-smooth antialiased">
-      <GoogleTagManager gtmId={siteConfig.gtmId} />
+
       <head>
         {/* Inject JSON-LD Schema */}
         <JsonLd schema={businessSchema} />
       </head>
       <body className="min-h-full flex flex-col bg-slate-950 text-slate-100 font-sans">
         <AttributionBootstrap />
-        {/* GTM noscript fallback */}
-        <noscript>
-          <iframe
-            src={`https://www.googletagmanager.com/ns.html?id=${siteConfig.gtmId}`}
-            height="0"
-            width="0"
-            style={{ display: "none", visibility: "hidden" }}
-          />
-        </noscript>
+        {/* Static previews must never request the production analytics container. */}
+        <Script id="xusen-gtm-prod" strategy="afterInteractive">{productionTagManager}</Script>
         {/* Background dark grid overlay */}
         <div className="fixed inset-0 z-0 bg-[linear-gradient(to_right,#0f172a_1px,transparent_1px),linear-gradient(to_bottom,#0f172a_1px,transparent_1px)] bg-[size:4rem_4rem] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_0%,#000_70%,transparent_100%)] opacity-30 pointer-events-none"></div>
         
