@@ -140,12 +140,12 @@ export default function AcRepairLpClient() {
               填寫後會整理成 LINE 訊息，請在 LINE 按「傳送」，需求才會送達。
             </p>
           </div>
-          <ContactForm />
+          <ContactForm defaultService="ac-repair" formLocation="lp_ac_repair" />
         </div>
       </section>
 
       {/* Final CTA */}
-      <FinalCTA />
+      <FinalCTA serviceType="ac_repair" />
     </main>
   );
 }

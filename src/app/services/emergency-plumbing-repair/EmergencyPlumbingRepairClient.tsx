@@ -288,7 +288,7 @@ export default function EmergencyPlumbingRepairClient() {
                 </li>
                 <li className="flex items-start gap-2 bg-slate-900/40 p-3.5 rounded-xl border border-slate-850/60">
                   <span className="text-sky-400 mr-1.5 font-bold">✓</span>
-                  <span>施工地點與距離：高雄市區、屏東市區與偏遠鄉鎮的出勤費用不同</span>
+                  <span>施工地點與距離：到府安排及是否有出勤費，用 LINE 或電話先確認</span>
                 </li>
                 <li className="flex items-start gap-2 bg-slate-900/40 p-3.5 rounded-xl border border-slate-850/60">
                   <span className="text-sky-400 mr-1.5 font-bold">✓</span>
@@ -418,7 +418,7 @@ export default function EmergencyPlumbingRepairClient() {
             <div className="bg-slate-900/40 border border-slate-850 p-6 rounded-2xl space-y-3">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 bg-sky-400 rounded-full"></span>
-                緊急出勤費是真實存在的，但不會在完工後才告知
+                先確認是否適用出勤或檢測費
               </h3>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
                 如有出勤或檢測等費用，請先確認適用條件，再決定是否預約。
@@ -459,9 +459,10 @@ export default function EmergencyPlumbingRepairClient() {
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <ContactForm
             heading="詢問水電維修安排"
-            subheading="請描述故障狀況，或傳照片給我們評估，高雄屏東師傅盡快確認出勤時間"
+            subheading="請描述故障狀況，或用 LINE 傳送現場照片。到府安排以實際回覆為準。"
             formLocation="emergency_plumbing_repair_page"
-            defaultService="ac-repair"
+            defaultService="emergency-plumbing"
+            serviceOptions={[{ id: "emergency-plumbing", name: "緊急水電維修" }, { id: "general", name: "其他需求" }]}
           />
         </div>
       </section>

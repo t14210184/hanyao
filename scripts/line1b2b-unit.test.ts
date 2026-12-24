@@ -48,7 +48,7 @@ test("D1/D2/D4/D14/D15/D16: CTA has one centralized desktop QR path and fail-ope
   assert.match(cta, /if \(isLineCta\)/);
   assert.match(cta, /e\.preventDefault\(\)/);
   assert.match(cta, /createLinePrepareRequestId\(\)/);
-  assert.match(cta, /buildDesktopLineQrHandoff\(prepared\?\.lead_token\)/);
+  assert.match(cta, /buildDesktopLineQrHandoff\(prepared\?\.lead_token, trackParams\?\.service_type\)/);
   assert.match(cta, /setDesktopLineQrHandoff\(handoff\)/);
   assert.match(cta, /window\.location\.assign\(siteConfig\.lineUrl\)/);
   assert.match(cta, /lineAttemptInFlight\.current/);
@@ -59,7 +59,7 @@ test("D1/D2/D4/D14/D15/D16: CTA has one centralized desktop QR path and fail-ope
 test("D5/D6/D7/D8: ContactForm keeps full text local and uses generic QR payload on desktop", () => {
   const contactForm = readFileSync("src/components/ContactForm.tsx", "utf8");
   assert.match(contactForm, /navigator\.clipboard\.writeText\(lineText\)/);
-  assert.match(contactForm, /buildDesktopLineQrHandoff\(serverLeadToken\)/);
+  assert.match(contactForm, /buildDesktopLineQrHandoff\(serverLeadToken, formData\.service\)/);
   assert.match(contactForm, /setLineQrHandoff\(desktopHandoff\)/);
   assert.match(contactForm, /表單完整內容不會上傳或編進 QR/);
   assert.match(contactForm, /data-line-desktop-state="DESKTOP_QR_HANDOFF_READY_LINE1B2B"/);
@@ -81,4 +81,12 @@ test("D10/D11: QR dialog is local SVG with required accessibility and no QR netw
   assert.doesNotMatch(dialog, /fetch\s*\(/);
   assert.doesNotMatch(dialog, /<img\b/);
   assert.doesNotMatch(dialog, /quickchart|qrserver|google\.com\/chart/i);
+});
+
+test("generic handoff includes only the selected known service and one lead token", () => {
+  const result = buildDesktopLineQrHandoff(token, "repair-not-cold");
+  assert.ok(result);
+  assert.match(result.message, /需求：冷氣維修/);
+  assert.equal(result.message.split(token).length, 2);
+  assert.equal(buildGenericLineMessage(token, "姓名：禁止外送"), buildGenericLineMessage(token));
 });

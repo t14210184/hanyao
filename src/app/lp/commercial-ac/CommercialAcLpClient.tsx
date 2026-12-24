@@ -379,7 +379,7 @@ export default function CommercialAcLpClient() {
               商用空調工程需先了解現場條件，不建議只用電話直接報價。您可以先 LINE 傳平面圖、現場照片與設備銘牌做初步判斷，必要時約定時間安排現場場勘後再提供建議。
             </p>
           </div>
-          <ContactForm />
+          <ContactForm defaultService="commercial-ac" formLocation="lp_commercial_ac" />
         </div>
       </section>
 

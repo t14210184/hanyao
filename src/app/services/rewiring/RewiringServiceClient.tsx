@@ -468,7 +468,8 @@ export default function RewiringServiceClient() {
             heading="預約免費評估・線路更新諮詢"
             subheading="請描述您的用電狀況或傳配電箱照片，我們為您評估換線方案與費用"
             formLocation="rewiring_page"
-            defaultService="ac-installation"
+            defaultService="rewiring"
+            serviceOptions={[{ id: "rewiring", name: "配線更新" }, { id: "general", name: "其他需求" }]}
           />
         </div>
       </section>

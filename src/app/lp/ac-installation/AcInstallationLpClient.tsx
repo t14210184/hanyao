@@ -132,12 +132,12 @@ export default function AcInstallationLpClient() {
               留下您的基本資料，我們將指派技師以電話或簡訊與您聯繫約定場勘時間。
             </p>
           </div>
-          <ContactForm />
+          <ContactForm defaultService="ac-installation" formLocation="lp_ac_installation" />
         </div>
       </section>
 
       {/* Final CTA */}
-      <FinalCTA />
+      <FinalCTA serviceType="ac_installation" />
     </main>
   );
 }

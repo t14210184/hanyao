@@ -140,12 +140,12 @@ export default function AcCleaningLpClient() {
               填寫後會整理成 LINE 訊息，請在 LINE 按「傳送」，需求才會送達。
             </p>
           </div>
-          <ContactForm />
+          <ContactForm defaultService="ac-cleaning" formLocation="lp_ac_cleaning" />
         </div>
       </section>
 
       {/* Final CTA */}
-      <FinalCTA />
+      <FinalCTA serviceType="ac_cleaning" />
     </main>
   );
 }
