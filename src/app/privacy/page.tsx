@@ -21,24 +21,6 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPolicyPage() {
-  const hvacBusinessSchema = {
-    "@context": "https://schema.org",
-    "@type": "HVACBusiness",
-    "name": "焓耀空調工程",
-    "url": "https://www.xusen.pro",
-    "telephone": `+886-${siteConfig.phone1.replace(/-/g, "")}`,
-    "email": siteConfig.email,
-    "priceRange": "$$",
-    "description": "焓耀空調工程提供高雄與屏東地區冷氣空調安裝、維修、清洗保養與商用空調規劃等工程服務。",
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "建南路106號",
-      "addressLocality": "屏東市",
-      "addressRegion": "屏東縣",
-      "postalCode": "900",
-      "addressCountry": "TW"
-    }
-  };
 
   const webPageSchema = {
     "@context": "https://schema.org",
@@ -74,7 +56,6 @@ export default function PrivacyPolicyPage() {
   return (
     <>
       {/* Inject JSON-LD Schema on Server-side */}
-      <JsonLd schema={hvacBusinessSchema} />
       <JsonLd schema={webPageSchema} />
       <JsonLd schema={breadcrumbListSchema} />
 
@@ -129,6 +110,7 @@ export default function PrivacyPolicyPage() {
                   <li>冷氣機型、現場照片、故障狀況、裝潢圖面或服務需求描述</li>
                   <li>透過網站自動產生的技術資料，例如 IP 位址、瀏覽器類型、裝置資訊、瀏覽頁面、點擊事件、來源媒介與 Cookie 資訊</li>
                   <li>電話或 LINE 溝通過程中您主動提供之服務需求資料</li>
+                  <li>網站產生的詢價編號（HY- 開頭），以及廣告來源參數、廣告點擊識別碼（gclid、gbraid、wbraid）和造訪頁面或來源網站資訊。</li>
                 </ul>
               </div>
 
@@ -160,7 +142,7 @@ export default function PrivacyPolicyPage() {
                 <ul className="space-y-3 text-sm sm:text-base">
                   <li>
                     <strong className="text-slate-200">利用期間：</strong>
-                    依蒐集目的所需期間、服務往來期間、法令或會計保存需求所需期間。
+                    用於辨識廣告來源的工作階段，程式設定自最近一次更新起 90 天到期，之後分批清除。此期限不適用於所有資料；詢價、交易及客服紀錄依服務往來、法令或會計需求保留。
                   </li>
                   <li>
                     <strong className="text-slate-200">利用地區：</strong>

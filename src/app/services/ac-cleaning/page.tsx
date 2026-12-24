@@ -1,3 +1,4 @@
+import { businessRef } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -112,47 +113,13 @@ const breadcrumbSchema = {
   ]
 };
 
-// HVACBusiness / LocalBusiness Schema
-const businessSchema = {
-  "@context": "https://schema.org",
-  "@type": "HVACBusiness",
-  "name": siteConfig.brandName,
-  "url": siteConfig.domain,
-  "telephone": `+886-${siteConfig.phone1.replace(/-/g, "")}`,
-  "email": siteConfig.email,
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": siteConfig.companyAddress,
-    "addressLocality": "屏東市",
-    "addressCountry": "TW"
-  },
-  "areaServed": [
-    {
-      "@type": "AdministrativeArea",
-      "name": "高雄市"
-    },
-    {
-      "@type": "AdministrativeArea",
-      "name": "屏東縣"
-    }
-  ],
-  "serviceType": [
-    "冷氣清洗",
-    "冷氣保養",
-    "空調清潔",
-    "分離式冷氣清洗"
-  ]
-};
 
 // Service Schema
 const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
   "serviceType": "冷氣清洗保養",
-  "provider": {
-    "@type": "HVACBusiness",
-    "name": siteConfig.brandName
-  },
+  "provider": businessRef(),
   "areaServed": [
     {
       "@type": "AdministrativeArea",
@@ -186,7 +153,6 @@ export default function AcCleaningServicePage() {
       {/* JSON-LD Schemas — 由 Server Component 輸出 */}
       <JsonLd schema={pageSchema} />
       <JsonLd schema={breadcrumbSchema} />
-      <JsonLd schema={businessSchema} />
       <JsonLd schema={serviceSchema} />
       <JsonLd schema={faqSchema} />
 

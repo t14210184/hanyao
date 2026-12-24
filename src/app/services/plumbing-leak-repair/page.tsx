@@ -1,3 +1,4 @@
+import { businessRef } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -87,37 +88,6 @@ const breadcrumbSchema = {
   ]
 };
 
-// HVACBusiness Schema
-const businessSchema = {
-  "@context": "https://schema.org",
-  "@type": "HVACBusiness",
-  "name": siteConfig.brandName,
-  "url": siteConfig.domain,
-  "telephone": `+886-${siteConfig.phone1.replace(/-/g, "")}`,
-  "email": siteConfig.email,
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": siteConfig.companyAddress,
-    "addressLocality": "屏東市",
-    "addressCountry": "TW"
-  },
-  "areaServed": [
-    {
-      "@type": "AdministrativeArea",
-      "name": "高雄市"
-    },
-    {
-      "@type": "AdministrativeArea",
-      "name": "屏東縣"
-    }
-  ],
-  "serviceType": [
-    "漏水修繕",
-    "水管更換",
-    "精密抓漏",
-    "管路汰換"
-  ]
-};
 
 // Service Schema
 const serviceSchema = {
@@ -125,10 +95,7 @@ const serviceSchema = {
   "@type": "Service",
   "serviceType": "PlumbingLeakRepair",
   "name": "水管更換與漏水修繕",
-  "provider": {
-    "@type": "HVACBusiness",
-    "name": siteConfig.brandName
-  },
+  "provider": businessRef(),
   "areaServed": [
     {
       "@type": "AdministrativeArea",
@@ -162,7 +129,6 @@ export default function PlumbingLeakRepairPage() {
       {/* JSON-LD Schemas — 由 Server Component 輸出 */}
       <JsonLd schema={pageSchema} />
       <JsonLd schema={breadcrumbSchema} />
-      <JsonLd schema={businessSchema} />
       <JsonLd schema={serviceSchema} />
       <JsonLd schema={faqSchema} />
 

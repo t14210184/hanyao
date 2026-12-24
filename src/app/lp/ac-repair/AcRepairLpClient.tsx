@@ -137,7 +137,7 @@ export default function AcRepairLpClient() {
               預約到府冷氣檢修
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              請留下您的姓名與電話，並描述冷氣故障症狀，我們將儘速安排工程師與您聯繫。
+              填寫後會整理成 LINE 訊息，請在 LINE 按「傳送」，需求才會送達。
             </p>
           </div>
           <ContactForm />

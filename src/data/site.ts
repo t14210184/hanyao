@@ -1,5 +1,10 @@
 export const siteConfig = {
   brandName: "焓耀空調工程",
+  legalName: "焓耀空調工程有限公司",
+  taxId: "90234660",
+  phoneE164: "+88687552260",
+  businessId: "https://www.xusen.pro/#business",
+  address: { streetAddress: "建南路106號", addressLocality: "屏東市", addressRegion: "屏東縣", postalCode: "900", addressCountry: "TW" },
   phone1: "08-7552260",
   phone1Link: "tel:087552260",
   phone2: "08-7552260",

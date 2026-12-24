@@ -29,13 +29,13 @@ export default function FinalCTA({
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
         <span className="text-xs font-bold text-sky-400 uppercase tracking-widest px-3 py-1 bg-sky-950/50 rounded-full border border-sky-900/30">
-          現場免費到府場勘與估價
+          先確認需求，再說明費用
         </span>
         <h2 className="text-3xl font-extrabold text-white mt-6 tracking-tight sm:text-4xl">
-          還在煩惱空調冷氣問題？立刻聯絡我們免費場勘
+          有空調問題？先告訴我們現場狀況
         </h2>
         <p className="text-lg text-slate-400 mt-4 leading-relaxed max-w-2xl mx-auto">
-          不論是冷氣突然漏水不冷，還是公司廠房需要規劃多聯變頻系統，焓耀技師團隊一通電話或 LINE 傳照片，立刻為您提供初步評估與精準場勘。
+          無論是冷氣故障，還是廠房空調規劃，都可以先來電或用 LINE 說明需求。到府時間與費用以確認結果為準。
         </p>
 
         {/* Buttons */}
@@ -72,9 +72,9 @@ export default function FinalCTA({
 
         {/* Region notice */}
         <div className="mt-8 text-xs text-slate-500 flex flex-wrap justify-center gap-x-4 gap-y-1">
-          <span>✓ 高雄市各區快速派車</span>
+          <span>✓ 高雄地區</span>
           <span>•</span>
-          <span>✓ 屏東縣市免費場勘估價</span>
+          <span>✓ 屏東地區</span>
           <span>•</span>
           <span>✓ 透明報價同意後施工</span>
         </div>

@@ -55,7 +55,7 @@ const services = [
   },
   {
     title: "其他緊急水電故障",
-    desc: "電熱水器不熱漏電、給水角閥失靈損壞、接地線斷路等各式突發水電問題，一通電話，高屏在地技師迅速出勤解決。"
+    desc: "電熱水器不熱漏電、給水角閥失靈損壞、接地線斷路等各式突發水電問題，一通電話，先確認可安排的到府時間。"
   }
 ];
 
@@ -85,13 +85,13 @@ const steps = [
 const faqs = [
   {
     id: "faq-ep-1",
-    question: "半夜叫修水電，師傅真的會來嗎？夜間有加成費用嗎？",
-    answer: "我們提供 24 小時服務，高雄屏東市區緊急叫修，師傅 30 分鐘內確認出勤。夜間（22:00–06:00）加收緊急服務費 NT$500–1,000，到場後現場告知，雙方同意後才施作，絕不事後追加。"
+    question: "晚上或假日發生水電故障，可以怎麼聯絡？",
+    answer: "可先用 LINE 說明地區與狀況。能否受理及到府時間，以實際回覆為準。"
   },
   {
     id: "faq-ep-2",
-    question: "師傅到場檢測後，如果我不想修，基本出工費還是要付嗎？",
-    answer: "是的，基本出工費（NT$300–500）為到場檢測費用，若您決定不施作，需支付此費用。若當場確認施作，這筆費用將全額折抵維修工資，不會重複計費。"
+    question: "到府檢測及後續維修如何計費？",
+    answer: "到府前請先確認檢測及可能的費用；檢查後再確認施工項目和報價。"
   },
   {
     id: "faq-ep-3",
@@ -124,7 +124,7 @@ export default function EmergencyPlumbingRepairClient() {
             高雄 • 屏東在地水電維修工程
           </span>
           <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white mt-6 tracking-tight leading-tight">
-            高雄屏東 24 小時緊急水電搶修<br className="sm:hidden" />｜跳電、水管爆裂、堵塞，我們立刻到
+            高雄屏東緊急水電維修<br className="sm:hidden" />｜跳電、水管爆裂、堵塞
           </h1>
           <p className="text-sm sm:text-base text-slate-400 mt-4 leading-relaxed max-w-3xl mx-auto">
             遇到水電緊急狀況？先傳照片或影片給我們，師傅評估現場狀況與您的地點後，告知可出勤時間與費用——您確認後才派工，不會有事後追加帳單
@@ -188,7 +188,7 @@ export default function EmergencyPlumbingRepairClient() {
               您遇到這些狀況了嗎？
             </h2>
             <p className="text-xs sm:text-sm text-slate-400 mt-2">
-              緊急水電故障，每分每秒都在損失——讓我們立刻到場處理
+              先說明水電故障地點與狀況，我們再回覆是否能安排
             </p>
           </div>
 
@@ -292,7 +292,7 @@ export default function EmergencyPlumbingRepairClient() {
                 </li>
                 <li className="flex items-start gap-2 bg-slate-900/40 p-3.5 rounded-xl border border-slate-850/60">
                   <span className="text-sky-400 mr-1.5 font-bold">✓</span>
-                  <span>出勤時間：夜間與假日緊急叫修有相應的加成費用，出勤前會告知</span>
+                  <span>到府時間及費用：請先聯絡並確認安排</span>
                 </li>
                 <li className="flex items-start gap-2 bg-slate-900/40 p-3.5 rounded-xl border border-slate-850/60">
                   <span className="text-sky-400 mr-1.5 font-bold">✓</span>
@@ -421,7 +421,7 @@ export default function EmergencyPlumbingRepairClient() {
                 緊急出勤費是真實存在的，但不會在完工後才告知
               </h3>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                夜間或假日緊急出勤會有相應的加成費用。我們在您確認出勤前就會說明這項費用，您同意才出發。所有費用在施工前告知，不會有完工後才出現的「額外項目」。
+                如有出勤或檢測等費用，請先確認適用條件，再決定是否預約。
               </p>
             </div>
           </div>
@@ -458,7 +458,7 @@ export default function EmergencyPlumbingRepairClient() {
       <section id="contact-section" className="py-16 bg-slate-950 border-t border-slate-900 scroll-mt-20">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <ContactForm
-            heading="預約緊急叫修・免費諮詢"
+            heading="詢問水電維修安排"
             subheading="請描述故障狀況，或傳照片給我們評估，高雄屏東師傅盡快確認出勤時間"
             formLocation="emergency_plumbing_repair_page"
             defaultService="ac-repair"

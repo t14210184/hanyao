@@ -1,3 +1,4 @@
+import { areaServiceNode } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -29,24 +30,7 @@ const pageSchema = {
   "url": canonicalUrl
 };
 
-const localSchema = {
-  "@context": "https://schema.org",
-  "@type": "HVACBusiness",
-  "name": "焓耀空調工程有限公司 - 屏東總部",
-  "telephone": "+886-931940133",
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": "建南路106號",
-    "addressLocality": "屏東市",
-    "addressRegion": "屏東縣",
-    "postalCode": "900",
-    "addressCountry": "TW"
-  },
-  "areaServed": {
-    "@type": "AdministrativeArea",
-    "name": "屏東縣"
-  }
-};
+const localSchema = areaServiceNode({ name: pageTitle, description: pageDescription, url: canonicalUrl, area: "屏東縣" });
 
 const faqSchema = {
   "@context": "https://schema.org",

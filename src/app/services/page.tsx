@@ -78,38 +78,6 @@ export default function ServicesOverviewPage() {
     }
   ];
 
-  const hvacBusinessSchema = {
-    "@context": "https://schema.org",
-    "@type": "HVACBusiness",
-    "name": "焓耀空調工程",
-    "url": "https://www.xusen.pro",
-    "telephone": `+886-${siteConfig.phone1.replace(/-/g, "")}`,
-    "email": siteConfig.email,
-    "priceRange": "$$",
-    "description": "焓耀空調工程提供高雄與屏東地區變頻冷氣安裝、冷氣維修檢修、冷氣清洗保養、商用多聯變頻空調、冰水主機與中央空調系統及全熱交換器通風工程規劃服務。",
-    "knowsAbout": [
-      "冷氣安裝",
-      "冷氣維修",
-      "冷氣清洗保養",
-      "商用空調工程",
-      "冷凍空調工程"
-    ],
-    "areaServed": [
-      {
-        "@type": "AdministrativeArea",
-        "name": "高雄市"
-      },
-      {
-        "@type": "AdministrativeArea",
-        "name": "屏東縣"
-      }
-    ],
-    "address": {
-      "@type": "PostalAddress",
-      "addressLocality": "高雄市與屏東縣",
-      "addressCountry": "TW"
-    }
-  };
 
   const collectionPageSchema = {
     "@context": "https://schema.org",
@@ -326,7 +294,6 @@ export default function ServicesOverviewPage() {
   return (
     <>
       {/* Inject JSON-LD Schema on Server-side */}
-      <JsonLd schema={hvacBusinessSchema} />
       <JsonLd schema={collectionPageSchema} />
       <JsonLd schema={itemListSchema} />
       <JsonLd schema={breadcrumbListSchema} />

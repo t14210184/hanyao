@@ -1,5 +1,6 @@
 "use client";
 
+import { businessRef } from "@/lib/schema";
 import React, { useState } from "react";
 import Link from "next/link";
 import { siteConfig } from "@/data/site";
@@ -49,23 +50,7 @@ export default function CommercialAcSubpageTemplate({ data }: CommercialAcSubpag
     name: data.title,
     description: data.description,
     url: data.canonical,
-    provider: {
-      "@type": "HVACBusiness",
-      name: siteConfig.brandName,
-      url: siteConfig.domain,
-      telephone: siteConfig.phone1,
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: "屏東市",
-        addressRegion: "屏東縣",
-        addressCountry: "TW",
-        streetAddress: siteConfig.companyAddress,
-      },
-      areaServed: [
-        { "@type": "City", name: "高雄市" },
-        { "@type": "AdministrativeArea", name: "屏東縣" },
-      ],
-    },
+    provider: businessRef(),
     areaServed: [
       { "@type": "City", name: "高雄市" },
       { "@type": "AdministrativeArea", name: "屏東縣" },

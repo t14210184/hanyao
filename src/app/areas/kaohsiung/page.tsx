@@ -1,10 +1,11 @@
+import { areaServiceNode } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
 import KaohsiungAreaClient from "./KaohsiungAreaClient";
 
 const pageTitle = "高雄冷氣空調服務｜冷氣安裝、維修、清洗與商用空調規劃 - 焓耀空調";
-const pageDescription = "提供高雄地區冷氣空調安裝、故障維修、高壓清洗保養、商用中央空調與冰水主機規劃。服務範圍覆蓋鳳山、左營、三民、鼓山、楠梓、前鎮等區，免費到府場勘估價。";
+const pageDescription = "提供高雄地區冷氣空調安裝、故障維修、高壓清洗保養、商用中央空調與冰水主機規劃。服務範圍覆蓋鳳山、左營、三民、鼓山、楠梓、前鎮等區，可洽詢到府評估方式與費用。";
 const canonicalUrl = "https://www.xusen.pro/areas/kaohsiung/";
 
 export const metadata: Metadata = {
@@ -29,21 +30,7 @@ const pageSchema = {
   "url": canonicalUrl
 };
 
-const localSchema = {
-  "@context": "https://schema.org",
-  "@type": "HVACBusiness",
-  "name": "焓耀空調工程有限公司 - 高雄服務處",
-  "telephone": "+886-931940133",
-  "address": {
-    "@type": "PostalAddress",
-    "addressLocality": "高雄市",
-    "addressCountry": "TW"
-  },
-  "areaServed": {
-    "@type": "AdministrativeArea",
-    "name": "高雄市"
-  }
-};
+const localSchema = areaServiceNode({ name: pageTitle, description: pageDescription, url: canonicalUrl, area: "高雄市" });
 
 const faqSchema = {
   "@context": "https://schema.org",

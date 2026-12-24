@@ -1,3 +1,4 @@
+import { businessRef } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -38,10 +39,7 @@ const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
   "serviceType": "冷氣維修",
-  "provider": {
-    "@type": "HVACBusiness",
-    "name": `${siteConfig.brandName}有限公司`
-  },
+  "provider": businessRef(),
   "areaServed": [
     {
       "@type": "AdministrativeArea",
@@ -79,7 +77,7 @@ const faqs = [
   {
     id: "main-faq-5",
     question: "灌冷媒可以撐多久？",
-    answer: "若沒有修補漏點，灌冷媒可能幾天至幾週內就會漏光。必須先由技師進行壓力測試，找出確切洩漏處焊接修補或重做接頭喇叭口，抽真空後重新定量充填，才能維持長期運運裝。"
+    answer: "若沒有修補漏點，灌冷媒可能幾天至幾週內就會漏光。必須先由技師進行壓力測試，找出確切洩漏處焊接修補或重做接頭喇叭口，抽真空後重新定量充填，才能維持長期運轉。"
   },
   {
     id: "main-faq-6",
