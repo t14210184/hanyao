@@ -17,7 +17,7 @@ jobs:
   verify:
     name: Ads LINE required gate
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Checkout exact PR merge candidate
         uses: actions/checkout@v4
@@ -32,6 +32,19 @@ jobs:
         run: npm run build
       - name: TypeScript typecheck
         run: npm run typecheck
+      - name: Verify WP0-WP2 candidate contracts
+        run: |
+          set -euo pipefail
+          npm run test:site:output
+          npm run test:line:prepare-degrade
+          node scripts/gtm-static-host-gate.test.mjs
+          node --test scripts/wp06-lighthouse-summarize.test.mjs
+      - name: Verify candidate landing-page browser matrix
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium || command -v chromium-browser)"
+          npm run test:lp:matrix
       - name: Verify high-intent classifier and shadow schema
         run: npm run test:v12:high-intent
       - name: Verify Message Asset read-only metrics collector

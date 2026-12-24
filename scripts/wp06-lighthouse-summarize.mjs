@@ -8,9 +8,17 @@ const expectedPaths = [
   "/services/ac-cleaning/",
   "/services/ac-installation/",
   "/services/commercial-ac/",
+  "/lp/ac-repair/",
+  "/lp/ac-cleaning/",
+  "/lp/ac-installation/",
+  "/lp/commercial-ac/",
 ];
 const expectedRunsPerPage = Number(process.env.WP06_RUNS || 3);
-const lighthouseReportName = /^(home|repair|cleaning|installation|commercial)-\d+\.json$/;
+const lighthouseReportName = /^(home|repair|cleaning|installation|commercial|lp-repair|lp-cleaning|lp-installation|lp-commercial)-[1-3]\.json$/;
+const expectedSlugs = new Map(["home", "repair", "cleaning", "installation", "commercial", "lp-repair", "lp-cleaning", "lp-installation", "lp-commercial"].map((slug,index)=>[slug,expectedPaths[index]]));
+const mode = process.env.WP06_MODE || "candidate";
+const expectedOrigin = mode === "candidate" ? "http://127.0.0.1:8976" : mode === "production" ? "https://www.xusen.pro" : null;
+if (!expectedOrigin || expectedRunsPerPage !== 3) throw new Error("WP06_INVALID_AUDIT_CONTRACT");
 
 const median = (values) => {
   const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
@@ -55,6 +63,13 @@ const files = fs
 const reports = files.map((name) => {
   const lhr = JSON.parse(fs.readFileSync(path.join(reportDir, name), "utf8"));
   const pagePath = normalizePath(lhr.finalDisplayedUrl || lhr.finalUrl || lhr.requestedUrl);
+  if (lhr.runtimeError) throw new Error(`WP06_RUNTIME_ERROR:${name}`);
+  const finalUrl = lhr.finalDisplayedUrl || lhr.finalUrl || lhr.requestedUrl;
+  if (new URL(finalUrl).origin !== expectedOrigin || new URL(lhr.requestedUrl).origin !== expectedOrigin || expectedSlugs.get(name.replace(/-[1-3]\.json$/,"")) !== pagePath || normalizePath(lhr.requestedUrl) !== pagePath) throw new Error(`WP06_WRONG_REPORT_SOURCE:${name}`);
+  for (const key of ["largest-contentful-paint", "cumulative-layout-shift", "total-blocking-time"]) {
+    const value = auditValue(lhr,key);
+    if (value === null || value < 0) throw new Error(`WP06_INVALID_METRIC:${name}:${key}`);
+  }
   return {
     name,
     pagePath,
@@ -130,14 +145,17 @@ for (const pagePath of expectedPaths) {
     topOpportunities: opportunities,
   };
   summary.gate.labLcpAtOrBelowTarget =
-    summary.median.lcpMs !== null && summary.median.lcpMs <= summary.gate.lcpP75TargetMs;
+    median(pageReports.map((r) => r.lcpMs)) <= summary.gate.lcpP75TargetMs;
   summary.gate.labClsAtOrBelowTarget =
-    summary.median.cls !== null && summary.median.cls <= summary.gate.clsP75Target;
+    median(pageReports.map((r) => r.cls)) <= summary.gate.clsP75Target;
   pageSummaries.push(summary);
 }
 
 const output = {
   schemaVersion: 1,
+  mode,
+  origin: expectedOrigin,
+  pass: pageSummaries.every((page) => page.gate.labLcpAtOrBelowTarget && page.gate.labClsAtOrBelowTarget),
   result: "WP06_LIGHTHOUSE_MOBILE_BASELINE_COMPLETE",
   generatedAt: new Date().toISOString(),
   source: "Lighthouse 13.4.1 / GitHub-hosted Ubuntu / simulated mobile",
@@ -145,6 +163,7 @@ const output = {
     "Lab results are not CrUX field p75 and must not be presented as field Core Web Vitals.",
     "Lighthouse does not provide field INP here; TBT is retained as a lab responsiveness diagnostic, not an INP substitute.",
     "Each page uses the median of three independent Lighthouse mobile runs.",
+    "Production observational audit blocks third-party hosts and API; it is not equivalent to field monitoring.",
   ],
   pages: pageSummaries,
 };
