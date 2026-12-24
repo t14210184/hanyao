@@ -39,6 +39,8 @@ jobs:
           npm run test:line:prepare-degrade
           node scripts/gtm-static-host-gate.test.mjs
           node --test scripts/wp06-lighthouse-summarize.test.mjs
+          node scripts/wp4-static.test.mjs
+          npm run test:wp5:openai
       - name: Verify candidate landing-page browser matrix
         shell: bash
         run: |

@@ -27,7 +27,8 @@ assert.equal(urls.length,54);
 const image=readFileSync("public/images/brand-share.png");
 assert.equal(image.readUInt32BE(16),1200);
 assert.equal(image.readUInt32BE(20),630);
-if (existsSync("out/index.html")) {
+assert.ok(existsSync("out/index.html"), "required static export missing: run npm run build");
+{
   for(const url of urls){
     const p=new URL(url).pathname.replace(/^\//,"");
     const html=readFileSync(join("out",p,"index.html"),"utf8");
