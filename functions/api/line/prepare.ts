@@ -13,7 +13,7 @@ import {
   opportunisticCleanupExpiredAttribution,
   upsertAttributionSession,
 } from "../../_lib/attribution";
-import { enforceAttributionIntegrity } from "../../_lib/attribution-integrity";
+import { enforceAttributionIntegrity, type AttributionIntegrityCode } from "../../_lib/attribution-integrity";
 import {
   issueLeadToken,
   LeadTokenIdempotencyConflictError,
@@ -21,6 +21,14 @@ import {
 } from "../../_lib/lead-token";
 import { validateLinePreparePayload } from "../../_lib/line-prepare";
 import type { PageHandler } from "../../_lib/types";
+
+const OPTIONAL_ATTRIBUTION_ERRORS: Readonly<Record<AttributionIntegrityCode, true>> = {
+  ATTRIBUTION_CAPTURE_TIME_IN_FUTURE: true,
+  ATTRIBUTION_CAPTURE_TIME_TOO_OLD: true,
+  ATTRIBUTION_TOUCH_ORDER_INVALID: true,
+  ATTRIBUTION_CLICK_ID_INVALID: true,
+  ATTRIBUTION_CLICK_ID_ACTIVE_SESSION_CONFLICT: true,
+};
 
 export const onRequest: PageHandler = async ({ request, env }) => {
   if (request.method !== "POST") return methodNotAllowed();
@@ -46,6 +54,7 @@ export const onRequest: PageHandler = async ({ request, env }) => {
 
   try {
     let sessionId: string | null = null;
+    let omittedReason: AttributionIntegrityCode | "FIELD_TOO_LONG" | null = payload.omittedReason ?? null;
     if (payload.value.attribution !== null) {
       const receivedAt = new Date();
       const integrity = await enforceAttributionIntegrity(
@@ -53,18 +62,23 @@ export const onRequest: PageHandler = async ({ request, env }) => {
         payload.value.attribution,
         receivedAt
       );
-      if (!integrity.ok) return errorResponse(integrity.code, integrity.status);
-
-      await opportunisticCleanupExpiredAttribution(
-        env.ATTRIBUTION_DB,
-        payload.value.request_id
-      );
-      const session = await upsertAttributionSession(
-        env.ATTRIBUTION_DB,
-        integrity.value,
-        receivedAt
-      );
-      sessionId = session.session_id;
+      if (!integrity.ok) {
+        if (!Object.hasOwn(OPTIONAL_ATTRIBUTION_ERRORS, integrity.code)) {
+          return errorResponse(integrity.code, integrity.status);
+        }
+        omittedReason = integrity.code;
+      } else {
+        await opportunisticCleanupExpiredAttribution(
+          env.ATTRIBUTION_DB,
+          payload.value.request_id
+        );
+        const session = await upsertAttributionSession(
+          env.ATTRIBUTION_DB,
+          integrity.value,
+          receivedAt
+        );
+        sessionId = session.session_id;
+      }
     }
 
     const result = await issueLeadToken(env.ATTRIBUTION_DB, {
@@ -76,7 +90,7 @@ export const onRequest: PageHandler = async ({ request, env }) => {
     return jsonResponse({
       status: "prepared",
       lead_token: result.lead_token,
-    });
+    }, 200, omittedReason ? { "X-Attribution-Status": omittedReason } : {});
   } catch (error) {
     if (error instanceof LeadTokenIdempotencyConflictError) {
       return errorResponse("IDEMPOTENCY_CONFLICT", 409);
