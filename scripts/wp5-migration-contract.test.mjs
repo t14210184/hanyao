@@ -40,3 +40,24 @@ test("same column names but missing constraints must fail fingerprint",()=>{
  const db=base(),q=sql=>db.prepare(sql).all();db.exec(actual.replace("state = 'HOLD'","state IN ('HOLD','SENT')"));
  assert.throws(()=>assertOaiSchema(q),/OAI_SCHEMA_MISMATCH/); db.close();
 });
+
+for(const target of ["18","19"]){
+ test("transactional failure and authentic forward retry "+target,()=>{
+   const db=base(),q=sql=>db.prepare(sql).all();
+   if(target==="19") db.exec(matchReasonFixture());
+   const schema=()=>q("SELECT type,name,sql FROM sqlite_master ORDER BY type,name");
+   const line=()=>q("SELECT * FROM line_events ORDER BY line_event_id");
+   const before=schema(),rows=line();
+   const migration=target==="18"?matchReasonFixture():actual;
+   db.exec("BEGIN IMMEDIATE");
+   assert.throws(()=>db.exec(migration+"\nSELECT * FROM wp09b_intentional_sql_failure;"),/wp09b_intentional_sql_failure/);
+   db.exec("ROLLBACK");
+   assert.deepEqual(schema(),before);assert.deepEqual(line(),rows);
+   assert.deepEqual(q("PRAGMA foreign_key_check"),[]);
+   db.exec("BEGIN IMMEDIATE");db.exec(migration);db.exec("COMMIT");
+   if(target==="18")assert.deepEqual(q("SELECT match_reason FROM line_events ORDER BY line_event_id").map(x=>x.match_reason),reasons.map(r=>r[2]));
+   else assertOaiSchema(q);
+   assert.deepEqual(q("PRAGMA foreign_key_check"),[]);
+   db.close();
+ });
+}

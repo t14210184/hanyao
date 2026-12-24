@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
-import { assertOaiSchema, withReviewedMatchReason, MATCH_REASON_FILE } from "./wp5-migration-contract.mjs";
+import { assertOaiSchema, withReviewedMatchReason, MATCH_REASON_FILE, assertWp5bMigrationFiles, assertWp5bSchema, WP5B_TABLES } from "./wp5-migration-contract.mjs";
 import { DatabaseSync } from "node:sqlite";
 
 const root = path.resolve(import.meta.dirname, "..");
@@ -10,7 +10,7 @@ const files = fs.readdirSync(migrationsDir)
   .filter((name) => /^\d{4}_.*\.sql$/.test(name))
   .sort();
 
-// Preserve every original migration and accept only the explicitly reserved additive migration.
+// Preserve every original migration and accept only the explicitly reviewed additive draft migrations.
 assert.deepEqual(files, withReviewedMatchReason([
   "0001_attribution_v1.sql",
   "0002_attribution_retention_integrity.sql",
@@ -30,7 +30,10 @@ assert.deepEqual(files, withReviewedMatchReason([
   "0016_v11_business_stage_ledger.sql",
   "0017_v11_multi_stage_conversion_types.sql",
   "0019_openai_inquiry_scaffold.sql",
+  "0020_oai_neutral_inquiry.sql",
+  "0021_oai_mock_dispatch.sql",
 ], files, migrationsDir));
+assertWp5bMigrationFiles(migrationsDir);
 const db = new DatabaseSync(":memory:");
 db.exec("PRAGMA foreign_keys = ON;");
 for (const file of files) {
@@ -66,16 +69,18 @@ assert.ok(columns("conversion_outbox").has("stage_event_id"));
 assert.ok(columns("conversion_outbox").has("conversion_value_micros"));
 assert.ok(columns("conversion_outbox").has("currency_code"));
 
-for (const table of ["oai_measurement_consent", "oai_click_refs", "oai_inquiry_outbox"]) {
+for (const table of ["oai_measurement_consent", "oai_click_refs", "oai_inquiry_outbox", ...WP5B_TABLES]) {
   assert.equal(db.prepare("SELECT count(*) AS n FROM "+table).get().n, 0, "WP5 tables must start empty");
 }
 assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
 if (files.includes(MATCH_REASON_FILE)) assert.ok(columns("line_events").has("match_reason"));
 assertOaiSchema(sql=>db.prepare(sql).all());
+assertWp5bSchema(sql=>db.prepare(sql).all());
 
 console.log(JSON.stringify({
   result: "V13_P1_M03_MIGRATION_PASS",
   replay: files.map((name) => name.slice(0, 4)).join("->"),
+  lineMatchReasonObservability: files.includes(MATCH_REASON_FILE),
   outboxWarningEvidence: true,
   attemptWarningEvidence: true,
   highIntentShadowSchema: true,

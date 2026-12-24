@@ -42,6 +42,7 @@ jobs:
           node scripts/wp4-static.test.mjs
           npm run test:wp5:openai
           node --test scripts/wp5-migration-contract.test.mjs
+          node --experimental-strip-types --test scripts/openai-neutral-inquiry.test.mjs scripts/openai-neutral-issue.test.mjs scripts/openai-mock-dispatch.test.mjs scripts/openai-ingress-scrub.test.ts scripts/wp5b-migration-contract.test.mjs scripts/openai-wp5b-full-chain.test.mjs
       - name: Verify candidate landing-page browser matrix
         shell: bash
         run: |
