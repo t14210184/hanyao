@@ -1,5 +1,7 @@
 "use client";
 
+import { freeAssessment, remoteTravelNotice, repairInspectionFee, mixedFeePolicy } from "@/data/service-policy";
+
 import React from "react";
 import { siteConfig } from "@/data/site";
 import CTAButton from "./CTAButton";
@@ -24,10 +26,10 @@ export default function FinalCTA({
   const freeServices = ["ac_installation", "ac_installation_pingtung", "ac_cleaning", "commercial_ac"];
   const repairServices = ["ac_repair", "emergency_plumbing"];
   const offer = service && freeServices.includes(service)
-    ? { badge: "到府場勘與估價免費", title: "先傳照片與需求，免費評估再決定", note: "偏遠地區如有車馬費，會事先告知。" }
+    ? { badge: freeAssessment, title: "先傳照片與需求，免費評估再決定", note: remoteTravelNotice }
     : service && repairServices.includes(service)
-    ? { badge: "先說明檢測費，再安排到府", title: "冷氣或水電故障？先傳照片與症狀", note: "到府檢測費 300–500 元，委託維修可折抵，不施作則需支付。" }
-    : { badge: "先確認需求，再說明費用", title: "有空調或水電問題？先告訴我們現場狀況", note: "安裝、清洗、商用到府估價免費；冷氣維修及緊急水電檢測費為 300–500 元，委託維修可折抵，不施作則需支付。" };
+    ? { badge: "先說明檢測費，再安排到府", title: "冷氣或水電故障？先傳照片與症狀", note: repairInspectionFee }
+    : { badge: "先確認需求，再說明費用", title: "有空調或水電問題？先告訴我們現場狀況", note: mixedFeePolicy };
 
   return (
     <section className="py-20 relative overflow-hidden bg-slate-900/40 border-t border-slate-900">

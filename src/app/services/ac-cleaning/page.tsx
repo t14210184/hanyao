@@ -1,3 +1,4 @@
+import { commercialCleaningAnswer } from "@/data/service-policy";
 import { businessRef } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
@@ -64,7 +65,7 @@ const faqs = [
   {
     id: "faq-cleaning-8",
     question: "店面或辦公室可以定期保養嗎？",
-    answer: "可以。營業場所因為長時間運轉且空氣流通量大，極易累積灰塵油煙。我們提供商用空調定期清洗保養服務，亦可配合店家非營業時間（夜間或週末假日）進行排程施工。"
+    answer: commercialCleaningAnswer
   },
   {
     id: "faq-cleaning-9",

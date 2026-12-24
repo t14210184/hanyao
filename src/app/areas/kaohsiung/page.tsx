@@ -1,3 +1,4 @@
+import { mixedFeePolicy } from "@/data/service-policy";
 import { areaServiceNode } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
@@ -5,7 +6,7 @@ import JsonLd from "@/components/JsonLd";
 import KaohsiungAreaClient from "./KaohsiungAreaClient";
 
 const pageTitle = "高雄冷氣空調服務｜冷氣安裝、維修、清洗與商用空調規劃 - 焓耀空調";
-const pageDescription = "提供高雄地區冷氣空調安裝、故障維修、高壓清洗保養、商用中央空調與冰水主機規劃。服務範圍覆蓋鳳山、左營、三民、鼓山、楠梓、前鎮等區，安裝、清洗與商用到府場勘估價免費，偏遠地區車馬費先告知；冷氣維修及緊急水電到府檢測費 300–500 元，委修可折抵。";
+const pageDescription = `提供高雄地區冷氣空調安裝、故障維修、高壓清洗保養、商用中央空調與冰水主機規劃。服務範圍覆蓋鳳山、左營、三民、鼓山、楠梓、前鎮等區，${mixedFeePolicy}`;
 const canonicalUrl = "https://www.xusen.pro/areas/kaohsiung/";
 
 export const metadata: Metadata = {
