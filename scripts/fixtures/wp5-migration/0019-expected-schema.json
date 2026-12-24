@@ -1,0 +1,312 @@
+[
+  {
+    "table": "oai_measurement_consent",
+    "sql": "CREATE TABLE oai_measurement_consent (\n    inquiry_uuid TEXT PRIMARY KEY NOT NULL,\n    granted_at_ms INTEGER NOT NULL CHECK(granted_at_ms >= 0),\n    grant_receipt_sha256 TEXT UNIQUE NOT NULL CHECK(length(grant_receipt_sha256)=64 AND grant_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),\n    notice_version TEXT NOT NULL CHECK(length(notice_version) BETWEEN 1 AND 80),\n    binding_closed_at_ms INTEGER CHECK(binding_closed_at_ms IS NULL OR binding_closed_at_ms >= granted_at_ms),\n    revoked_at_ms INTEGER CHECK(revoked_at_ms IS NULL OR revoked_at_ms >= granted_at_ms),\n    revoke_receipt_sha256 TEXT UNIQUE CHECK(revoke_receipt_sha256 IS NULL OR (length(revoke_receipt_sha256)=64 AND revoke_receipt_sha256 NOT GLOB '*[^0-9a-f]*')),\n    CHECK((revoked_at_ms IS NULL AND revoke_receipt_sha256 IS NULL) OR (revoked_at_ms IS NOT NULL AND revoke_receipt_sha256 IS NOT NULL))\n)",
+    "columns": [
+      {
+        "cid": 0,
+        "name": "inquiry_uuid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "granted_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "grant_receipt_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "notice_version",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "binding_closed_at_ms",
+        "type": "INTEGER",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "revoked_at_ms",
+        "type": "INTEGER",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "revoke_receipt_sha256",
+        "type": "TEXT",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "foreignKeys": [],
+    "indices": [
+      {
+        "name": "sqlite_autoindex_oai_measurement_consent_1",
+        "unique": 1,
+        "origin": "pk",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 0,
+            "name": "inquiry_uuid"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_measurement_consent_2",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 2,
+            "name": "grant_receipt_sha256"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_measurement_consent_3",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 6,
+            "name": "revoke_receipt_sha256"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "table": "oai_click_refs",
+    "sql": "CREATE TABLE oai_click_refs (\n    inquiry_uuid TEXT PRIMARY KEY NOT NULL REFERENCES oai_measurement_consent(inquiry_uuid),\n    oppref TEXT NOT NULL CHECK(length(oppref) BETWEEN 1 AND 2048 AND length(trim(oppref)) > 0),\n    captured_at_ms INTEGER NOT NULL CHECK(captured_at_ms >= 0),\n    expires_at_ms INTEGER NOT NULL CHECK(expires_at_ms = captured_at_ms + 2592000000),\n    binding_receipt_sha256 TEXT UNIQUE NOT NULL CHECK(length(binding_receipt_sha256)=64 AND binding_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),\n    line_token_sha256 TEXT UNIQUE NOT NULL CHECK(length(line_token_sha256)=64 AND line_token_sha256 NOT GLOB '*[^0-9a-f]*')\n)",
+    "columns": [
+      {
+        "cid": 0,
+        "name": "inquiry_uuid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "oppref",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "captured_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "expires_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "binding_receipt_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "line_token_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "foreignKeys": [
+      {
+        "id": 0,
+        "seq": 0,
+        "table": "oai_measurement_consent",
+        "from": "inquiry_uuid",
+        "to": "inquiry_uuid",
+        "on_update": "NO ACTION",
+        "on_delete": "NO ACTION",
+        "match": "NONE"
+      }
+    ],
+    "indices": [
+      {
+        "name": "sqlite_autoindex_oai_click_refs_1",
+        "unique": 1,
+        "origin": "pk",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 0,
+            "name": "inquiry_uuid"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_click_refs_2",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 4,
+            "name": "binding_receipt_sha256"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_click_refs_3",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 5,
+            "name": "line_token_sha256"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "table": "oai_inquiry_outbox",
+    "sql": "CREATE TABLE oai_inquiry_outbox (\n    inquiry_uuid TEXT PRIMARY KEY NOT NULL REFERENCES oai_measurement_consent(inquiry_uuid),\n    verified_source_receipt TEXT UNIQUE NOT NULL CHECK(length(verified_source_receipt)=64 AND verified_source_receipt NOT GLOB '*[^0-9a-f]*'),\n    line_event_sha256 TEXT UNIQUE NOT NULL CHECK(length(line_event_sha256)=64 AND line_event_sha256 NOT GLOB '*[^0-9a-f]*'),\n    event_time_ms INTEGER NOT NULL CHECK(event_time_ms >= 0),\n    state TEXT NOT NULL DEFAULT 'HOLD' CHECK(state = 'HOLD')\n)",
+    "columns": [
+      {
+        "cid": 0,
+        "name": "inquiry_uuid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "verified_source_receipt",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "line_event_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "event_time_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "state",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": "'HOLD'",
+        "pk": 0
+      }
+    ],
+    "foreignKeys": [
+      {
+        "id": 0,
+        "seq": 0,
+        "table": "oai_measurement_consent",
+        "from": "inquiry_uuid",
+        "to": "inquiry_uuid",
+        "on_update": "NO ACTION",
+        "on_delete": "NO ACTION",
+        "match": "NONE"
+      }
+    ],
+    "indices": [
+      {
+        "name": "sqlite_autoindex_oai_inquiry_outbox_1",
+        "unique": 1,
+        "origin": "pk",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 0,
+            "name": "inquiry_uuid"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_inquiry_outbox_2",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 1,
+            "name": "verified_source_receipt"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_inquiry_outbox_3",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 2,
+            "name": "line_event_sha256"
+          }
+        ]
+      }
+    ]
+  }
+]

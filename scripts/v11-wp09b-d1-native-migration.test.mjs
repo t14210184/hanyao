@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { assertOaiSchema, withReviewedMatchReason, MATCH_REASON_FILE } from "./wp5-migration-contract.mjs";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
@@ -20,7 +21,7 @@ const allMigrationFiles = readdirSync(migrationsDir)
   .filter((name) => /^\d{4}_.*\.sql$/.test(name))
   .sort();
 // Keep the original full 0001–0017 chain strictly intact and admit only reserved WP5 0019.
-assert.deepEqual(allMigrationFiles, [
+assert.deepEqual(allMigrationFiles, withReviewedMatchReason([
   "0001_attribution_v1.sql",
   "0002_attribution_retention_integrity.sql",
   "0003_line_webhook_foundation.sql",
@@ -39,7 +40,7 @@ assert.deepEqual(allMigrationFiles, [
   "0016_v11_business_stage_ledger.sql",
   "0017_v11_multi_stage_conversion_types.sql",
   "0019_openai_inquiry_scaffold.sql",
-]);
+], allMigrationFiles, migrationsDir));
 
 function makeSandbox(label) {
   const sandboxRoot = mkdtempSync(path.join(tmpdir(), `hanyao-wp09b-${label}-`));
@@ -584,9 +585,14 @@ function runPositive() {
       assert.equal(firstRow(sandbox, "SELECT count(*) AS n FROM "+table+";")?.n, 0, "WP5 must introduce empty hold-only tables");
     }
 
+    assertOaiSchema(sql=>resultRows(sandbox, sql));
+    if (allMigrationFiles.includes(MATCH_REASON_FILE)) {
+      assert.ok(applied.includes(MATCH_REASON_FILE));
+      assert.equal(firstRow(sandbox, "SELECT match_reason FROM line_events WHERE line_event_id='line-event-wp09b';")?.match_reason, "MATCHED_ADS");
+    }
     return {
       inventory,
-      migrationReplay: "0001->0017->0019",
+      migrationReplay: allMigrationFiles.map(name=>name.slice(0,4)).join("->"),
       legacyIndexCount: preIndexNames.length,
       preservedTableCount: Object.keys(preTableCounts).length,
       typeCounts,
