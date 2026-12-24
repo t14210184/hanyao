@@ -5,11 +5,15 @@ import { readFileSync } from "node:fs";
 import { captureOrRead, purgeOpenAIClick, CLICK_TTL_MS, OPENAI_CLICK_STORAGE_KEY } from "../src/lib/openai-click.ts";
 import { planOpenAIInquiry, OPENAI_ATTRIBUTION_ENABLED } from "../functions/_lib/openai-inquiry.ts";
 const now = 1_800_000_000_000;
+// Synthetic authority only: fixed original occurrences independent of URL re-open time.
+const initialOccurrences = new Map(["Case+Token","SYNTHETIC-OAI","OPENAI_FIXTURE"].map(ref=>[ref,now]));
+const fixtureOccurrence = ref => initialOccurrences.has(ref) ? {oppref:ref,capturedAt:initialOccurrences.get(ref)} : null;
 function access(url) {
   const m = new Map();
   let reads = 0;
   const io = {
     url: () => { reads++; return url; },
+    readVerifiedOccurrence: ref => { reads++; return fixtureOccurrence(ref); },
     storage: () => { reads++; return { getItem: k => m.get(k) ?? null, setItem: (k,v) => m.set(k,v), removeItem: k => m.delete(k) }; }
   };
   return { io, m, reads: () => reads };
@@ -29,9 +33,9 @@ test("unique opaque click, not extended by reads, invalid and duplicate rejected
   assert.deepEqual(later,first);
   assert.equal(captureOrRead(g,{...a.io,url:()=>"https://www.xusen.pro/"},now+CLICK_TTL_MS),null);
   assert.equal(a.m.size,0);
-  captureOrRead(g,a.io,now);
+  assert.ok(captureOrRead(g,a.io,now));
   assert.equal(captureOrRead(g,{...a.io,url:()=>"https://www.xusen.pro/?oppref=a&oppref=b"},now),null);
-  captureOrRead(g,a.io,now);
+  assert.ok(captureOrRead(g,a.io,now));
   assert.equal(purgeOpenAIClick(a.io.storage),true); assert.equal(a.m.has(OPENAI_CLICK_STORAGE_KEY),false);
 });
 const id="d9428888-122b-4d3f-a645-8810eb809e13";
@@ -329,7 +333,7 @@ test("actual Google + OpenAI modules share isolated storage in all six source or
     for(const path of paths){
       const url="https://www.xusen.pro/"+path;
       captureAttribution({url,now:new Date(now),storage,crypto:globalThis.crypto});
-      captureOrRead({approved:true,consent:true},{url:()=>url,storage:()=>storage},now);
+      captureOrRead({approved:true,consent:true},{url:()=>url,storage:()=>storage,readVerifiedOccurrence:fixtureOccurrence},now);
     }
     assert.equal(m.has(ATTRIBUTION_STORAGE_KEY),true,"Google intentionally creates anonymous session even without a click");
     assert.equal(m.has(OPENAI_CLICK_STORAGE_KEY),o);
@@ -346,4 +350,40 @@ test("malformed OpenAI own key is removed only within approved consent gate",()=
   assert.equal(captureOrRead({approved:true,consent:true},a.io,now),null);assert.equal(a.m.has(OPENAI_CLICK_STORAGE_KEY),false);
   a.m.set(OPENAI_CLICK_STORAGE_KEY,"null");assert.equal(captureOrRead({approved:true,consent:true},a.io,now),null);
   assert.equal(a.m.has(OPENAI_CLICK_STORAGE_KEY),false);assert.equal(a.m.get(ATTRIBUTION_STORAGE_KEY),"other");
+});
+
+test("same exact ref repeated over 30 days never extends expiry; expired/revisited links cannot resurrect",()=>{
+  const g={approved:true,consent:true},a=access("https://www.xusen.pro/?oppref=Case%2BToken");
+  const first=captureOrRead(g,a.io,now);assert.ok(first);
+  const original=a.m.get(OPENAI_CLICK_STORAGE_KEY);
+  for(const t of [now+1000,now+CLICK_TTL_MS-1]){
+    assert.deepEqual(captureOrRead(g,a.io,t),first);
+    assert.equal(a.m.get(OPENAI_CLICK_STORAGE_KEY),original);
+  }
+  assert.equal(captureOrRead(g,a.io,now+CLICK_TTL_MS),null);
+  assert.equal(a.m.has(OPENAI_CLICK_STORAGE_KEY),false);
+  const later=now+3*CLICK_TTL_MS;
+  // Reopening with either no authority or the authoritative (expired) original must be rejected.
+  const unproved={...a.io,readVerifiedOccurrence:undefined};
+  assert.equal(captureOrRead(g,unproved,later),null);
+  assert.equal(captureOrRead(g,a.io,later),null);
+  assert.equal(a.m.size,0);
+});
+test("only a newer distinct ref with independently verified original occurrence may replace; unknown ref is not attributed to the old click",()=>{
+  const g={approved:true,consent:true},a=access("https://www.xusen.pro/?oppref=Case%2BToken");
+  assert.ok(captureOrRead(g,a.io,now));
+  const next="https://www.xusen.pro/?oppref=NEW_FIXTURE";
+  const newer={...a.io,url:()=>next,readVerifiedOccurrence:ref=>({oppref:ref,capturedAt:now+100})};
+  assert.deepEqual(captureOrRead(g,newer,now+500),{oppref:"NEW_FIXTURE",capturedAt:now+100,expiresAt:now+100+CLICK_TTL_MS});
+  const older={...a.io,url:()=> "https://www.xusen.pro/?oppref=OLDER",readVerifiedOccurrence:ref=>({oppref:ref,capturedAt:now})};
+  assert.equal(captureOrRead(g,older,now+1000),null);
+  assert.equal(a.m.size,0,"unproved replacement cannot retain misleading prior attribution");
+  assert.ok(captureOrRead(g,newer,now+1000));
+  const unknown={...a.io,url:()=> "https://www.xusen.pro/?oppref=UNKNOWN",readVerifiedOccurrence:undefined};
+  assert.equal(captureOrRead(g,unknown,now+2000),null);
+  assert.equal(a.m.size,0);
+  for(const occurrence of [null,{oppref:"wrong",capturedAt:now},{oppref:"UNKNOWN",capturedAt:now+2001}]){
+    assert.equal(captureOrRead(g,{...unknown,readVerifiedOccurrence:()=>occurrence},now+2000),null);
+  }
+  assert.equal(a.m.size,0);
 });
