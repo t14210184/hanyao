@@ -158,3 +158,51 @@ test("valid click IDs stay valid; an idempotency conflict and a DB failure still
     assert.equal(failed.status, 500);
   } finally { f.db.close(); }
 });
+
+test("R-3: actual client prepares a lead with a 95-day-old persisted click without resurrecting attribution", async () => {
+  const f = dbFixture();
+  try {
+    const seed = freshGoogle("gclid", "fixture-95-old");
+    assert.equal((await run(f.d1, seed)).status, 200);
+    const ninetyFiveDaysAgo = at(-95 * day);
+    f.db.prepare("UPDATE attribution_sessions SET first_captured_at=?, last_captured_at=? WHERE session_id=?")
+      .run(ninetyFiveDaysAgo, ninetyFiveDaysAgo, seed.session_id);
+    const stored = f.db.prepare("SELECT * FROM attribution_sessions WHERE session_id=?").get(seed.session_id);
+    assert.equal(stored.first_gclid, "fixture-95-old");
+    assert.equal(stored.first_captured_at, ninetyFiveDaysAgo);
+    const oldCapture = capture({
+      session_id: seed.session_id,
+      first_touch: { ...seed.first_touch, captured_at: ninetyFiveDaysAgo },
+      last_touch: touch(-1000),
+    });
+    const { prepareLineLead } = compile(resolve("src/lib/line-contact.ts"));
+    let seenReason;
+    let attempts = 0;
+    const exact = await prepareLineLead({
+      requestId: randomUUID(),
+      attribution: oldCapture,
+      endpoint: domain + "/api/line/prepare",
+      fetchImpl: async (url, init) => {
+        attempts++;
+        const headers = new Headers(init.headers);
+        headers.set("Origin", domain);
+        const res = await onRequest({ request: new Request(url, { ...init, headers }),
+          env: { ATTRIBUTION_DB: f.d1, ATTRIBUTION_RATE_LIMITER: { limit: async () => ({ success: true }) } } });
+        seenReason = res.headers.get("X-Attribution-Status");
+        return res;
+      },
+    });
+    assert.equal(attempts, 1);
+    assert.equal(seenReason, "ATTRIBUTION_CAPTURE_TIME_TOO_OLD");
+    assert.ok(exact && exact.status === "prepared");
+    const frozen = f.db.prepare("SELECT * FROM lead_tokens WHERE lead_token=?").get(exact.lead_token);
+    assert.equal(frozen.session_id, null);
+    const snap = JSON.parse(frozen.attribution_snapshot_json);
+    for (const key of ["session_reference", "selected_touch", "gclid", "gbraid", "wbraid"]) {
+      assert.equal(snap[key], null);
+    }
+    assert.equal(f.db.prepare("SELECT * FROM attribution_sessions WHERE session_id=?").get(seed.session_id).first_gclid,"fixture-95-old");
+    assert.equal(f.count("attribution_sessions"),1);
+    for (const table of ["line_events", "business_conversions", "conversion_outbox"]) assert.equal(f.count(table),0);
+  } finally { f.db.close(); }
+});
