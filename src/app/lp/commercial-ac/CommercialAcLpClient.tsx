@@ -170,21 +170,6 @@ export default function CommercialAcLpClient() {
   };
 
   const areaName = getAreaName();
-  const pageTitle = `焓耀空調工程｜${areaName}商用空調工程、中央空調與冰水主機維修保養`;
-  const pageDescription = `焓耀空調工程提供${areaName}商用空調工程、中央空調、冰水主機、VRV 多聯式空調、商用空調保養與年度維護合約。可 LINE 傳平面圖與設備照片，初步判斷後安排場勘。`;
-
-  useEffect(() => {
-    document.title = pageTitle;
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) {
-      descMeta.setAttribute("content", pageDescription);
-    }
-    const canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (canonicalLink) {
-      canonicalLink.setAttribute("href", `https://www.xusen.pro/lp/commercial-ac/?area=${currentArea}`);
-    }
-  }, [pageTitle, pageDescription, currentArea]);
-
   const handlePhoneClick = (ctaPosition: string) => {
     trackEvent("phone_click", {
       service_type: "commercial_ac",
