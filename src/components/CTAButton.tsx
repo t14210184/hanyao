@@ -178,6 +178,7 @@ export default function CTAButton({
           const source = resolveSource(trackParams?.cta_position || trackParams?.cta_location);
           trackPhoneClickAttempt({
             event_source: source,
+            service_type: trackParams?.service_type,
           });
         }
       } else {

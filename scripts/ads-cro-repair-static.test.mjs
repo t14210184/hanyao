@@ -50,3 +50,6 @@ assert.match(
   /isPaidServiceLanding \? "flex-\[1\.35\]" : "flex-1"/,
   'paid service landing pages must preserve LINE CTA visual priority'
 );
+
+assert.match(source, /pathname\?\.includes\("\/lp\/ac-cleaning"\)/);
+assert.match(source, /pathname\?\.includes\("\/lp\/ac-installation"\)/);
