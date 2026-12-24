@@ -1,4 +1,5 @@
 import { businessRef } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -8,7 +9,7 @@ const pageTitle = "焓耀空調工程｜高雄 / 屏東商用空調工程、中�
 const pageDescription = "焓耀空調工程提供高雄 / 屏東商用空調工程、中央空調、冰水主機、VRV 多聯式空調、商用空調保養與年度維護合約。可 LINE 傳平面圖與設備照片，初步判斷後安排場勘。";
 const canonicalUrl = "https://www.xusen.pro/lp/commercial-ac/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "website",
   },
-};
+});
 
 const pageSchema = {
   "@context": "https://schema.org",

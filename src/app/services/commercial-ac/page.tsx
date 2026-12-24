@@ -1,4 +1,5 @@
 import { businessRef } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -9,7 +10,7 @@ const pageTitle = "商用空調工程｜高雄屏東辦公室、店面、廠房�
 const pageDescription = "高雄、屏東商用空調工程。協助評估商辦、餐飲、店面、廠房與大型空間的冷房需求、系統選型、配管風管、室外機配置與後續維護方式。可先提供平面圖、現場照片與使用需求，依現場條件評估適合的商用空調方案。";
 const canonicalUrl = "https://www.xusen.pro/services/commercial-ac/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     locale: "zh_TW",
     type: "website",
   },
-};
+});
 
 const breadcrumbSchema = {
   "@context": "https://schema.org",

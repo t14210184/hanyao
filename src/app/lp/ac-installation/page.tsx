@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -7,7 +8,7 @@ const pageTitle = "高雄 / 屏東冷氣安裝估價｜新屋、舊換新、分�
 const pageDescription = "提供高雄與屏東專業冷氣安裝及空調舊換新服務。針對分離式冷氣、吊隱式冷氣等提供精準管線配置、散熱排水規劃及透明報價，持證技師施工，品質保證。";
 const canonicalUrl = "https://www.xusen.pro/lp/ac-installation/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "website",
   },
-};
+});
 
 const pageSchema = {
   "@context": "https://schema.org",

@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import Image from "next/image";
@@ -8,7 +9,7 @@ import CTAButton from "@/components/CTAButton";
 import FAQAccordion from "@/components/FAQAccordion";
 import { siteConfig } from "@/data/site";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "服務項目｜高雄屏東冷氣安裝、維修、清洗保養與商用空調工程｜焓耀空調工程",
   description: "焓耀空調工程提供高雄、屏東冷氣安裝、冷氣維修、冷氣清洗保養、商用空調工程、冰水主機與全熱交換器規劃服務。可透過 LINE 傳照片或需求，先確認適合的服務方向。",
   alternates: {
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
     siteName: "焓耀空調工程",
     locale: "zh_TW",
   }
-};
+});
 
 export default function ServicesOverviewPage() {
   const faqItems = [

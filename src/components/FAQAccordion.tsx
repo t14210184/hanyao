@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import { FAQItem } from "@/data/faqs";
 
 interface FAQAccordionProps {
@@ -8,6 +8,7 @@ interface FAQAccordionProps {
 }
 
 export default function FAQAccordion({ items }: FAQAccordionProps) {
+  const uid = useId();
   const [openId, setOpenId] = useState<string | null>(null);
 
   const toggle = (id: string) => {
@@ -29,6 +30,9 @@ export default function FAQAccordion({ items }: FAQAccordionProps) {
           >
             {/* Header / Question Button */}
             <button
+              type="button"
+              id={uid + "-question-" + item.id}
+              aria-controls={uid + "-answer-" + item.id}
               onClick={() => toggle(item.id)}
               className="w-full py-5 px-6 flex items-center justify-between gap-4 text-left font-semibold text-white hover:text-sky-400 transition-colors"
               aria-expanded={isOpen}
@@ -39,6 +43,7 @@ export default function FAQAccordion({ items }: FAQAccordionProps) {
                   className={`w-5 h-5 transform transition-transform duration-300 ${
                     isOpen ? "rotate-180" : ""
                   }`}
+                  aria-hidden="true"
                   fill="none"
                   viewBox="0 0 24 24"
                   stroke="currentColor"
@@ -51,11 +56,12 @@ export default function FAQAccordion({ items }: FAQAccordionProps) {
 
             {/* Answer body */}
             <div
-              className={`transition-all duration-300 ease-in-out ${
-                isOpen ? "max-h-[500px] opacity-100 border-t border-slate-850/60" : "max-h-0 opacity-0 pointer-events-none"
-              }`}
+              id={uid + "-answer-" + item.id}
+              aria-labelledby={uid + "-question-" + item.id}
+              hidden={!isOpen}
+              className="border-t border-slate-850/60"
             >
-              <div className="p-6 text-sm sm:text-base text-slate-400 leading-relaxed bg-slate-950/20">
+              <div className="p-6 text-sm sm:text-base text-slate-400 leading-relaxed bg-slate-950/20 whitespace-pre-line">
                 {item.answer}
               </div>
             </div>

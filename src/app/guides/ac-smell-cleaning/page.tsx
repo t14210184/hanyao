@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -7,7 +8,7 @@ const pageTitle = "冷氣有霉味、風量變小怎麼辦？高雄屏東冷氣�
 const pageDescription = "冷氣有霉味、風量變小或出風不均，可能與濾網、蒸發器、風鼓髒污或排水環境有關。焓耀空調工程提供高雄、屏東冷氣清洗保養，可先 LINE 傳照片與台數初步判斷。";
 const canonicalUrl = "https://www.xusen.pro/guides/ac-smell-cleaning/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "article",
   },
-};
+});
 
 const pageSchema = {
   "@context": "https://schema.org",

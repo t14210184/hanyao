@@ -1,10 +1,11 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
 import JsonLd from "@/components/JsonLd";
 import CTAButton from "@/components/CTAButton";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: "隱私權政策｜焓耀空調工程",
   description: "焓耀空調工程重視客戶個人資料與網站使用隱私。本頁說明本網站在 LINE 諮詢、電話聯繫、表單填寫、網站分析與廣告成效追蹤中，如何蒐集、處理與利用相關資料。",
   alternates: {
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
     siteName: "焓耀空調工程",
     locale: "zh_TW",
   },
-};
+});
 
 export default function PrivacyPolicyPage() {
 

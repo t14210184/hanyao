@@ -1,4 +1,5 @@
 import { businessRef } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -9,7 +10,7 @@ const pageTitle = "高雄、屏東冷氣維修｜冷氣不冷、漏水、異音�
 const pageDescription = "高雄與屏東變頻冷氣故障維修與檢測服務。專業處理冷氣不冷、出風口滴水漏水、異常噪音異音、不啟動跳電、冷媒短缺等常見故障。堅持到府現場查明原因並說明報價，經同意才施作。";
 const canonicalUrl = "https://www.xusen.pro/services/ac-repair/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     locale: "zh_TW",
     type: "website",
   },
-};
+});
 
 // WebPage Schema
 const pageSchema = {

@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -7,7 +8,7 @@ const pageTitle = "冷氣安裝費用怎麼估？影響報價的 6 個現場條�
 const pageDescription = "冷氣安裝估價為什麼不建議電話直接報價？空調工程師為您分析影響安裝費用的 6 個現場條件，包括坪數、銅管長度、散熱位置、用電安全。歡迎 LINE 傳平面圖進行評估。";
 const canonicalUrl = "https://www.xusen.pro/guides/ac-installation-cost-factors/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "article",
   },
-};
+});
 
 const pageSchema = {
   "@context": "https://schema.org",
