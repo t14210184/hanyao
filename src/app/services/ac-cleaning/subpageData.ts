@@ -1,3 +1,4 @@
+import { commercialSchedule, freeAssessment, remoteTravelNotice } from "@/data/service-policy";
 export interface SubpageContent {
   slug: string;
   title: string;
@@ -75,7 +76,7 @@ export const subpagesData: Record<string, SubpageContent> = {
       {
         id: "faq-price-4",
         question: "估價後如果決定不做需要收費嗎？",
-        answer: "高雄市與屏東縣多數區域到府估價與諮詢完全免費（偏遠山區若需車馬費會提前告知）。估價後您可自行決定是否施作，我們絕不強迫推銷。"
+        answer: `${freeAssessment}；${remoteTravelNotice}估價後您仍可自行決定是否施作。`
       }
     ]
   },
@@ -369,7 +370,7 @@ export const subpagesData: Record<string, SubpageContent> = {
       },
       {
         title: "商業與店面空調定期保養",
-        desc: "針對診所、餐飲店家、辦公大樓或幼兒園等需要長時間開機且易累積油煙灰塵的商業場所，我們可提供定期保養規劃。為避免影響您的日間營運，商業保養可另行協商配合非營業時間或夜間施工。"
+        desc: "針對診所、餐飲店家、辦公大樓或幼兒園等需要長時間開機且易累積油煙灰塵的商業場所，我們可提供定期保養規劃。為避免影響您的日間營運，商業保養依營業時間與雙方確認的排程安排。"
       }
     ],
     preventativeAdvice: "我們重視在地服務的可信度，技師皆持有國家級冷凍空調裝修技術士證照。我們在高雄、屏東提供實在的到府估價與施作。在安排到府前，我們會先與您確認冷氣的機型（如分離式或吊隱式）及台數，並在現場確認機況正常後再展開防護與清洗。若現場發現冷氣已無法正常開機運轉，將優先改為功能檢修，為您說明故障原因與零件維修報價。",
@@ -383,12 +384,12 @@ export const subpagesData: Record<string, SubpageContent> = {
       {
         id: "faq-area-1",
         question: "住在偏遠地區清洗冷氣，會加收額外費用嗎？",
-        answer: "高雄與屏東市區周邊主要區域均免收車馬費。若屬於偏遠山區或車程較遠之鄉鎮，我們會於 LINE 估價與預約時提前向您說明是否需另計車馬費，報價透明，絕不現場隨意加價。"
+        answer: `${freeAssessment}；${remoteTravelNotice}`
       },
       {
         id: "faq-area-2",
         question: "店面清洗冷氣，可以晚上或假日來洗嗎？",
-        answer: "可以的。為了不影響店家、辦公室或餐廳的營業，我們可配合您的非營業時段（如夜間、週末或例假日）進行系統性的空調清洗保養，詳細時間可加 LINE 由客服為您排程安排。"
+        answer: commercialSchedule
       },
       {
         id: "faq-area-3",
