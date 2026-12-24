@@ -41,6 +41,7 @@ jobs:
           node --test scripts/wp06-lighthouse-summarize.test.mjs
           node scripts/wp4-static.test.mjs
           npm run test:wp5:openai
+          node --test scripts/wp5-migration-contract.test.mjs
       - name: Verify candidate landing-page browser matrix
         shell: bash
         run: |
