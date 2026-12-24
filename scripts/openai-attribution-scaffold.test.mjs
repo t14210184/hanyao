@@ -35,6 +35,7 @@ test("unique opaque click, not extended by reads, invalid and duplicate rejected
   assert.equal(purgeOpenAIClick(a.io.storage),true); assert.equal(a.m.has(OPENAI_CLICK_STORAGE_KEY),false);
 });
 const id="d9428888-122b-4d3f-a645-8810eb809e13";
+const grantHash="a".repeat(64), bindingHash="b".repeat(64), tokenHash="c".repeat(64), lineHash="d".repeat(64), reviewHash="e".repeat(64), revokeHash="f".repeat(64);
 const inquiry = {inquiryId:id,verifiedLine:true,qualified:true,consentCurrent:true,timestampMs:now};
 const click = {inquiryId:id,oppref:"Case+Token",capturedAt:now-10,expiresAt:now-10+CLICK_TTL_MS};
 test("only independently qualified verified contact, same inquiry, original ref and stable UUID; missing ref is UNKNOWN", () => {
@@ -51,10 +52,10 @@ test("0019 additive only, stable inquiry/outbox uniqueness, hold-only", () => {
   const db=new DatabaseSync(":memory:"); db.exec("PRAGMA foreign_keys=ON; CREATE TABLE google_fixture (id TEXT PRIMARY KEY); INSERT INTO google_fixture VALUES ('unchanged')");
   const sql=readFileSync(new URL("../migrations/0019_openai_inquiry_scaffold.sql",import.meta.url),"utf8");
   db.exec(sql); db.exec(sql);
-  db.prepare("INSERT INTO oai_measurement_consent VALUES (?, ?, NULL)").run(id,now);
-  db.prepare("INSERT INTO oai_click_refs VALUES (?, ?, ?, ?)").run(id,click.oppref,now,now+CLICK_TTL_MS);
-  db.prepare("INSERT INTO oai_inquiry_outbox (inquiry_uuid,verified_source_receipt,event_time_ms) VALUES (?,?,?)").run(id,"fixture-receipt",now);
-  assert.throws(()=>db.prepare("INSERT INTO oai_inquiry_outbox VALUES (?,?,?,'HOLD')").run(id,"fixture-receipt",now));
+  db.prepare("INSERT INTO oai_measurement_consent (inquiry_uuid,granted_at_ms,grant_receipt_sha256,notice_version) VALUES (?,?,?,?)").run(id,now,grantHash,"fixture-v1");
+  db.prepare("INSERT INTO oai_click_refs VALUES (?,?,?,?,?,?)").run(id,click.oppref,now,now+CLICK_TTL_MS,bindingHash,tokenHash);
+  db.prepare("INSERT INTO oai_inquiry_outbox (inquiry_uuid,verified_source_receipt,line_event_sha256,event_time_ms) VALUES (?,?,?,?)").run(id,reviewHash,lineHash,now);
+  assert.throws(()=>db.prepare("INSERT INTO oai_inquiry_outbox VALUES (?,?,?,?,'HOLD')").run(id,reviewHash,lineHash,now));
   assert.throws(()=>db.prepare("UPDATE oai_inquiry_outbox SET state='SENT'").run());
   assert.equal(db.prepare("SELECT id FROM google_fixture").get().id,"unchanged"); db.close();
 });
@@ -74,19 +75,19 @@ test("actual internal staging: disabled zero reads, missing UNKNOWN, duplicate i
   const adapter={prepare(sql){access++;return {bind(...values){
     return {async run(){return {meta:{changes:db.prepare(sql).run(...values).changes}}},async first(){return db.prepare(sql).get(...values)??null}};
   }}}};
-  const source=()=>({inquiry,click,receipt:"SYNTHETIC-RECEIPT"});
+  const source=()=>({inquiry,click,receipt:reviewHash,grantReceiptSha256:grantHash,bindingReceiptSha256:bindingHash,lineTokenSha256:tokenHash,lineEventSha256:lineHash});
   assert.equal(await stageOpenAIInquiry(adapter,()=>{throw Error("unexpected access")},now),"DISABLED");
   assert.equal(access,0);
   assert.equal(await stageOpenAIInquiry(adapter,()=>({...source(),click:null}),now,true),"UNKNOWN");
   assert.equal(access,0);
   assert.equal(await stageOpenAIInquiry(adapter,source,now,true),"PROOF_CONFLICT");
-  db.prepare("INSERT INTO oai_measurement_consent VALUES (?, ?, NULL)").run(id,now-100);
-  db.prepare("INSERT INTO oai_click_refs VALUES (?, ?, ?, ?)").run(id,click.oppref,click.capturedAt,click.expiresAt);
+  db.prepare("INSERT INTO oai_measurement_consent (inquiry_uuid,granted_at_ms,grant_receipt_sha256,notice_version) VALUES (?,?,?,?)").run(id,now-100,grantHash,"fixture-v1");
+  db.prepare("INSERT INTO oai_click_refs VALUES (?,?,?,?,?,?)").run(id,click.oppref,click.capturedAt,click.expiresAt,bindingHash,tokenHash);
   assert.equal(await stageOpenAIInquiry(adapter,source,now,true),"STAGED_HOLD");
   assert.equal(await stageOpenAIInquiry(adapter,source,now,true),"ALREADY_STAGED_HOLD");
-  assert.equal(await stageOpenAIInquiry(adapter,()=>({...source(),receipt:"different"}),now,true),"PROOF_CONFLICT");
+  assert.equal(await stageOpenAIInquiry(adapter,()=>({...source(),receipt:"1".repeat(64)}),now,true),"PROOF_CONFLICT");
   assert.equal(await stageOpenAIInquiry(adapter,()=>({...source(),click:{...click,oppref:"different"}}),now,true),"PROOF_CONFLICT");
-  db.prepare("UPDATE oai_measurement_consent SET revoked_at_ms=? WHERE inquiry_uuid=?").run(now,id);
+  db.prepare("UPDATE oai_measurement_consent SET revoked_at_ms=?,revoke_receipt_sha256=? WHERE inquiry_uuid=?").run(now,revokeHash,id);
   assert.equal(await stageOpenAIInquiry(adapter,source,now,true),"PROOF_CONFLICT");
   assert.equal(db.prepare("SELECT count(*) AS n FROM oai_inquiry_outbox").get().n,1);
   assert.equal(db.prepare("SELECT state FROM oai_inquiry_outbox").get().state,"HOLD"); db.close();
@@ -117,4 +118,162 @@ test("source ordering and rollback do not touch Google storage or add oppref to 
   const handler=readFileSync(new URL("../functions/api/line/prepare.ts",import.meta.url),"utf8");
   assert.doesNotMatch(legacy,/oppref|hy_oai_click_v1/);
   assert.doesNotMatch(handler,/oppref|oai_click_refs/);
+});
+
+import { createHmac } from "node:crypto";
+import { recordOaiConsent, bindOaiCapture, withdrawOaiConsent, purgeExpiredOaiCaptures } from "../functions/_lib/openai-inquiry-lifecycle.ts";
+import { evidenceHash, verifyOaiLineProof, buildQualifiedOaiSource } from "../functions/_lib/openai-line-proof.ts";
+import { EXPECTED_LINE_DESTINATION } from "../functions/_lib/line-webhook.ts";
+import { validateOaiHeldInquiry, OPENAI_LIVE_SEND_ENABLED } from "../functions/_lib/openai-validate-sender.ts";
+
+function fixtureStorage(){
+  const db=new DatabaseSync(":memory:");
+  db.exec("PRAGMA foreign_keys=ON; CREATE TABLE google_fixture(id TEXT PRIMARY KEY); INSERT INTO google_fixture VALUES('unchanged')");
+  db.exec(readFileSync(new URL("../migrations/0019_openai_inquiry_scaffold.sql",import.meta.url),"utf8"));
+  let reads=0;
+  const adapter={
+    prepare(sql){reads++;return {bind(...values){return {
+      async run(){return {meta:{changes:db.prepare(sql).run(...values).changes}}},
+      async first(){return db.prepare(sql).get(...values)??null}
+    }}}},
+    async batch(statements){db.exec("BEGIN IMMEDIATE");try{const results=[];for(const s of statements)results.push(await s.run());db.exec("COMMIT");return results}catch(e){db.exec("ROLLBACK");throw e}}
+  };
+  return {db,adapter,reads:()=>reads,count:t=>db.prepare("SELECT count(*) AS n FROM "+t).get().n};
+}
+const id2="9bc7f98b-126b-4dff-b356-719108acdc02";
+const syntheticToken="HY-ABCDEFG234";
+async function fixtures(){
+  const grant={inquiryId:id,receiptSha256:grantHash,noticeVersion:"SYNTHETIC-notice-v1",grantedAt:now-100};
+  const binding={inquiryId:id,grantReceiptSha256:grantHash,bindingReceiptSha256:bindingHash,
+    serverIssuedLineTokenSha256:await evidenceHash(syntheticToken),oppref:"Case+Token",capturedAt:now-10,expiresAt:now-10+CLICK_TTL_MS};
+  return {grant,binding};
+}
+function signedFixture(overrides={},bodyOptions={}){
+  const secret="fixture-only-line-HMAC";
+  const event={type:"message",webhookEventId:"synthetic-event",timestamp:now,
+    source:{type:"user",userId:"synthetic-never-retained"},message:{type:"text",id:"fixture-msg",text:syntheticToken},...overrides};
+  const rawBody=new TextEncoder().encode(JSON.stringify({destination:EXPECTED_LINE_DESTINATION,events:[event],...bodyOptions}));
+  return {rawBody,secret,signature:createHmac("sha256",secret).update(rawBody).digest("base64"),targetWebhookEventId:"synthetic-event"};
+}
+function qualifiedReview(binding,line,overrides={}){
+  return {inquiryId:binding.inquiryId,lineEventSha256:line.lineEventSha256,receiptSha256:reviewHash,
+    qualifiedAt:now,stage:"QUALIFIED_CONFIRMED",authority:"HUMAN_CONFIRMED",
+    evidence:{realContact:true,serviceRelevant:true,commercialIntent:true,qualificationProof:true,dedupePass:true,sourceVerifiedContact:true,
+      realBusinessEvidence:false,sourceIds:["LINE:"+line.lineEventSha256]},...overrides};
+}
+async function setupHeld(store){
+  const {grant,binding}=await fixtures();
+  assert.equal(await recordOaiConsent(store.adapter,()=>grant,now,true),"GRANTED");
+  assert.equal(await bindOaiCapture(store.adapter,()=>binding,now,true),"BOUND");
+  const line=await verifyOaiLineProof(()=>({...signedFixture(),binding}),now,true);
+  assert.ok(line);
+  const source=buildQualifiedOaiSource(line,binding,qualifiedReview(binding,line),now,true);
+  assert.ok(source);
+  assert.equal(await stageOpenAIInquiry(store.adapter,()=>source,now,true),"STAGED_HOLD");
+  return {grant,binding,line,source};
+}
+test("consent and binding default OFF, exact receipts, no rebind or cross-inquiry HY duplication",async()=>{
+  const s=fixtureStorage(),{grant,binding}=await fixtures(), denied=()=>{throw Error("forbidden access")};
+  assert.equal(await recordOaiConsent(s.adapter,denied,now),"DISABLED");
+  assert.equal(await bindOaiCapture(s.adapter,denied,now),"DISABLED");
+  assert.equal(await withdrawOaiConsent(s.adapter,denied,now),"DISABLED");
+  assert.equal(await purgeExpiredOaiCaptures(s.adapter,now),"DISABLED");
+  assert.equal(s.reads(),0);
+  assert.equal(await bindOaiCapture(s.adapter,()=>binding,now,true),"CONFLICT");
+  assert.equal(await recordOaiConsent(s.adapter,()=>({...grant,noticeVersion:""}),now,true),"REJECTED");
+  assert.equal(await recordOaiConsent(s.adapter,()=>grant,now,true),"GRANTED");
+  assert.equal(await recordOaiConsent(s.adapter,()=>grant,now,true),"GRANTED");
+  assert.equal(await recordOaiConsent(s.adapter,()=>({...grant,receiptSha256:"1".repeat(64)}),now,true),"CONFLICT");
+  assert.equal(await recordOaiConsent(s.adapter,()=>({...grant,inquiryId:id2}),now,true),"CONFLICT");
+  assert.equal(await bindOaiCapture(s.adapter,()=>({...binding,grantReceiptSha256:"2".repeat(64)}),now,true),"CONFLICT");
+  assert.equal(await bindOaiCapture(s.adapter,()=>binding,now,true),"BOUND");
+  assert.equal(await bindOaiCapture(s.adapter,()=>binding,now,true),"BOUND");
+  assert.equal(await bindOaiCapture(s.adapter,()=>({...binding,oppref:"different"}),now,true),"CONFLICT");
+  assert.equal(await recordOaiConsent(s.adapter,()=>({...grant,inquiryId:id2,receiptSha256:"2".repeat(64)}),now,true),"GRANTED");
+  assert.equal(await bindOaiCapture(s.adapter,()=>({...binding,inquiryId:id2,grantReceiptSha256:"2".repeat(64),bindingReceiptSha256:"3".repeat(64)}),now,true),"CONFLICT");
+  assert.equal(s.count("oai_click_refs"),1);
+  assert.equal(s.count("oai_inquiry_outbox"),0);s.db.close();
+});
+test("actual raw LINE HMAC + exact token + human-qualified evidence, no unsigned/unsent/wrong-channel/ambiguous release",async()=>{
+  const s=fixtureStorage(),{grant,binding}=await fixtures();
+  const denied=()=>{throw Error("OFF proof read")};
+  assert.equal(await verifyOaiLineProof(denied,now),null);
+  const valid=signedFixture();
+  for(const request of [
+    {...valid,signature:null},{...valid,signature:"wrong"},
+    {...valid,rawBody:new TextEncoder().encode('{"events":[]}')},
+    signedFixture({}, {events:[]}),signedFixture({}, {destination:"wrong-destination"}),
+    signedFixture({source:{type:"group"}}),signedFixture({type:"follow"}),
+    signedFixture({message:{type:"text",id:"fixture-id",text:"not-a-sent-HY-message"}}),
+    signedFixture({message:{type:"text",id:"fixture-id",text:syntheticToken+" HY-AAAAAAAAAA"}}),
+    signedFixture({timestamp:now-1000}),signedFixture({timestamp:now+1})
+  ]) assert.equal(await verifyOaiLineProof(()=>({...request,binding}),now,true),null);
+  const line=await verifyOaiLineProof(()=>({...valid,binding}),now,true);assert.ok(line);
+  assert.equal(JSON.stringify(line).includes("synthetic-never-retained"),false);
+  const review=qualifiedReview(binding,line);
+  assert.equal(buildQualifiedOaiSource({...line},binding,review,now,true),null,"a fabricated plain proof must fail");
+  assert.equal(buildQualifiedOaiSource(line,binding,null,now,true),null);
+  for(const bad of [{...review,inquiryId:id2},{...review,authority:"RULE_CONFIRMED"},
+     {...review,lineEventSha256:"8".repeat(64)},{...review,qualifiedAt:now-1},
+     {...review,evidence:null},{...review,evidence:{...review.evidence,qualificationProof:"true"}},
+     {...review,evidence:{...review.evidence,qualificationProof:false}},
+     {...review,evidence:{...review.evidence,sourceIds:["OTHER:fixture"]}}])
+    assert.equal(buildQualifiedOaiSource(line,binding,bad,now,true),null);
+  const src=buildQualifiedOaiSource(line,binding,review,now,true);assert.ok(src);
+  assert.equal(await stageOpenAIInquiry(s.adapter,()=>src,now,true),"PROOF_CONFLICT","cryptographic LINE alone no stored consent");
+  assert.equal(await recordOaiConsent(s.adapter,()=>grant,now,true),"GRANTED");
+  assert.equal(await bindOaiCapture(s.adapter,()=>binding,now,true),"BOUND");
+  assert.equal(await stageOpenAIInquiry(s.adapter,()=>src,now,true),"STAGED_HOLD");
+  assert.equal(await stageOpenAIInquiry(s.adapter,()=>src,now,true),"ALREADY_STAGED_HOLD");
+  assert.equal(await stageOpenAIInquiry(s.adapter,()=>({...src,lineEventSha256:"9".repeat(64)}),now,true),"PROOF_CONFLICT");
+  assert.equal(s.count("oai_inquiry_outbox"),1);s.db.close();
+});
+test("withdrawal atomically deletes only OpenAI ref/HOLD and preserves non-resurrectable grant; fail closed on expiry",async()=>{
+  const s=fixtureStorage(),{grant,binding,source}=await setupHeld(s);
+  const withdrawal={inquiryId:id,grantReceiptSha256:grantHash,receiptSha256:revokeHash,revokedAt:now};
+  assert.equal(await withdrawOaiConsent(s.adapter,()=>({...withdrawal,grantReceiptSha256:"1".repeat(64)}),now,true),"CONFLICT");
+  assert.equal(s.count("oai_click_refs"),1);
+  assert.equal(await withdrawOaiConsent(s.adapter,()=>withdrawal,now,true),"WITHDRAWN");
+  assert.equal(await withdrawOaiConsent(s.adapter,()=>withdrawal,now,true),"WITHDRAWN");
+  assert.equal(s.count("oai_click_refs"),0);assert.equal(s.count("oai_inquiry_outbox"),0);assert.equal(s.count("oai_measurement_consent"),1);
+  assert.equal(await recordOaiConsent(s.adapter,()=>grant,now,true),"CONFLICT");
+  assert.equal(await bindOaiCapture(s.adapter,()=>binding,now,true),"CONFLICT");
+  assert.equal(await stageOpenAIInquiry(s.adapter,()=>source,now,true),"PROOF_CONFLICT");
+  assert.equal(s.db.prepare("SELECT id FROM google_fixture").get().id,"unchanged");s.db.close();
+  const expired=fixtureStorage();const expiredFixture=await setupHeld(expired);
+  assert.equal(await purgeExpiredOaiCaptures(expired.adapter,now+CLICK_TTL_MS,true),"PURGED");
+  assert.equal(expired.count("oai_click_refs"),0);assert.equal(expired.count("oai_inquiry_outbox"),0);
+  assert.equal(expired.count("oai_measurement_consent"),1);
+  assert.equal(await bindOaiCapture(expired.adapter,()=>({...expiredFixture.binding,capturedAt:now+CLICK_TTL_MS,expiresAt:now+2*CLICK_TTL_MS}),now+CLICK_TTL_MS,true),"CONFLICT","expired inquiry cannot be re-enrolled with a fresh ref");
+  expired.db.close();
+});
+test("validate_only official request via mock, exact UUID retries, no raw LINE data or PII, withdrawal recheck",async()=>{
+  const s=fixtureStorage(),{binding}=await setupHeld(s);const denied=()=>{throw Error("OFF transport/config access")};
+  assert.equal(OPENAI_LIVE_SEND_ENABLED,false);
+  assert.equal(await validateOaiHeldInquiry(s.adapter,denied,denied,denied,now),"DISABLED");
+  const settings=()=>({pixelId:"SYNTHETIC_PIXEL",apiKey:"fixture-only-not-a-credential"});
+  const history=[];
+  for(const status of [429,503,400,200]){
+    const result=await validateOaiHeldInquiry(s.adapter,()=>id,settings,async req=>{history.push(req);return {status}},now,true);
+    assert.equal(result,status===200?"HTTP_OK_VALIDATION_UNCONFIRMED":status===400?"PROVIDER_REJECTED":"RETRYABLE");
+  }
+  assert.equal(history.length,4);assert.ok(history.every(r=>r.body===history[0].body));
+  assert.equal(history[0].url,"https://bzr.openai.com/v1/events?pid=SYNTHETIC_PIXEL");
+  assert.deepEqual(JSON.parse(history[0].body),{validate_only:true,events:[{id,type:"lead_created",timestamp_ms:now,
+    action_source:"other",oppref:binding.oppref,data:{type:"customer_action"}}]});
+  assert.equal(history[0].body.includes("synthetic-never-retained"),false);
+  assert.equal(await validateOaiHeldInquiry(s.adapter,()=>id,denied,denied,now+8*86_400_000,true),"INELIGIBLE");
+  const revokeBetweenQueries=()=>{s.db.prepare("UPDATE oai_measurement_consent SET revoked_at_ms=?,revoke_receipt_sha256=? WHERE inquiry_uuid=?").run(now,revokeHash,id);return settings()};
+  assert.equal(await validateOaiHeldInquiry(s.adapter,()=>id,revokeBetweenQueries,denied,now,true),"INELIGIBLE");
+  assert.equal(s.db.prepare("SELECT state FROM oai_inquiry_outbox").get().state,"HOLD");s.db.close();
+});
+
+test("withdrawal cleanup failure rolls back the consent change and both deletes atomically",async()=>{
+  const s=fixtureStorage();await setupHeld(s);
+  s.db.exec("CREATE TRIGGER synthetic_fail_click_delete BEFORE DELETE ON oai_click_refs BEGIN SELECT RAISE(ABORT,'fixture-rollback'); END");
+  const r={inquiryId:id,grantReceiptSha256:grantHash,receiptSha256:revokeHash,revokedAt:now};
+  await assert.rejects(withdrawOaiConsent(s.adapter,()=>r,now,true),/fixture-rollback/);
+  assert.equal(s.db.prepare("SELECT revoked_at_ms FROM oai_measurement_consent").get().revoked_at_ms,null);
+  assert.equal(s.count("oai_click_refs"),1);assert.equal(s.count("oai_inquiry_outbox"),1);
+  assert.equal(s.db.prepare("SELECT id FROM google_fixture").get().id,"unchanged");s.db.close();
 });
