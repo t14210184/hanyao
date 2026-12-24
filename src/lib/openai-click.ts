@@ -31,8 +31,10 @@ export function captureOrRead(gate: Gate, io: Access, now: number): Capture | nu
     }
     const raw = storage.getItem(OPENAI_CLICK_STORAGE_KEY);
     if (!raw) return null;
-    const data = JSON.parse(raw) as Partial<Capture>;
-    if (!validRef(data.oppref) || !validTime(data.capturedAt) || !validTime(data.expiresAt) ||
+    let data: Partial<Capture> | null;
+    try { data = JSON.parse(raw) as Partial<Capture> | null; }
+    catch { storage.removeItem(OPENAI_CLICK_STORAGE_KEY); return null; }
+    if (!data || typeof data !== "object" || !validRef(data.oppref) || !validTime(data.capturedAt) || !validTime(data.expiresAt) ||
         data.capturedAt > now || data.expiresAt !== data.capturedAt + CLICK_TTL_MS || now >= data.expiresAt) {
       storage.removeItem(OPENAI_CLICK_STORAGE_KEY);
       return null;

@@ -277,3 +277,73 @@ test("withdrawal cleanup failure rolls back the consent change and both deletes 
   assert.equal(s.count("oai_click_refs"),1);assert.equal(s.count("oai_inquiry_outbox"),1);
   assert.equal(s.db.prepare("SELECT id FROM google_fixture").get().id,"unchanged");s.db.close();
 });
+
+test("cross-worker signed minimal attestation, independent verification, withdrawal and unique HOLD",async()=>{
+  const producer=await import("../functions/_lib/openai-line-proof.ts");
+  // Unique module instance has a distinct WeakSet, equivalent to empty proof branding on Worker B.
+  const reviewer=await import("../functions/_lib/openai-line-proof.ts?independentWorkerB");
+  const s=fixtureStorage(),{grant,binding}=await fixtures();
+  const key=()=>new Uint8Array(32).fill(27); // fixture-only dedicated HMAC key
+  const denied=()=>{throw Error("OFF read")};
+  const line=await producer.verifyOaiLineProof(()=>({...signedFixture(),binding}),now,true);assert.ok(line);
+  assert.equal(await producer.issueOaiLineAttestation(line,denied,now),null);
+  assert.equal(await reviewer.verifyOaiLineAttestation(denied,denied,now),null);
+  assert.equal(await producer.issueOaiLineAttestation({...line},key,now,true),null);
+  const wire=await producer.issueOaiLineAttestation(line,key,now,true);assert.ok(wire);
+  const payload=JSON.parse(Buffer.from(wire.split(".")[0],"hex").toString("utf8"));
+  assert.deepEqual(Object.keys(payload),["inquiryId","lineEventSha256","eventTimeMs","bindingReceiptSha256","lineTokenSha256","grantReceiptSha256","capturedAt","expiresAt"]);
+  assert.equal(JSON.stringify(payload).includes(binding.oppref),false);
+  assert.equal(JSON.stringify(payload).includes("synthetic-never-retained"),false);
+  assert.equal(reviewer.buildQualifiedOaiSource(line,binding,qualifiedReview(binding,line),now,true),null);
+  const read=()=>({attestation:wire,binding});
+  const later=now+60_000;
+  assert.equal(await reviewer.verifyOaiLineAttestation(read,()=>new Uint8Array(32).fill(28),later,true),null);
+  assert.equal(await reviewer.verifyOaiLineAttestation(()=>({...read(),attestation:wire.slice(0,-1)+(wire.endsWith("0")?"1":"0")}),key,later,true),null);
+  assert.equal(await reviewer.verifyOaiLineAttestation(()=>({...read(),binding:{...binding,inquiryId:id2}}),key,later,true),null);
+  assert.equal(await reviewer.verifyOaiLineAttestation(read,key,now+8*86_400_000,true),null);
+  const verified=await reviewer.verifyOaiLineAttestation(read,key,later,true);assert.ok(verified);
+  const src=reviewer.buildQualifiedOaiSource(verified,binding,qualifiedReview(binding,verified),later,true);assert.ok(src);
+  assert.equal(await stageOpenAIInquiry(s.adapter,()=>src,later,true),"PROOF_CONFLICT");
+  assert.equal(await recordOaiConsent(s.adapter,()=>grant,now,true),"GRANTED");
+  assert.equal(await bindOaiCapture(s.adapter,()=>binding,now,true),"BOUND");
+  assert.equal(await stageOpenAIInquiry(s.adapter,()=>src,later,true),"STAGED_HOLD");
+  const replay=await reviewer.verifyOaiLineAttestation(read,key,later,true);assert.ok(replay);
+  assert.equal(await stageOpenAIInquiry(s.adapter,()=>reviewer.buildQualifiedOaiSource(replay,binding,qualifiedReview(binding,replay),later,true),later,true),"ALREADY_STAGED_HOLD");
+  assert.equal(await withdrawOaiConsent(s.adapter,()=>({inquiryId:id,grantReceiptSha256:grantHash,receiptSha256:revokeHash,revokedAt:later}),later,true),"WITHDRAWN");
+  assert.equal(await stageOpenAIInquiry(s.adapter,()=>src,later,true),"PROOF_CONFLICT");
+  assert.equal(s.count("oai_inquiry_outbox"),0);s.db.close();
+});
+
+import {captureAttribution,ATTRIBUTION_STORAGE_KEY} from "../src/lib/attribution.ts";
+test("actual Google + OpenAI modules share isolated storage in all six source orders",()=>{
+  const cases=[
+    [["?gclid=GOOGLE_FIXTURE"],true,false],
+    [["?oppref=OPENAI_FIXTURE"],false,true],
+    [["?gclid=GOOGLE_FIXTURE&oppref=OPENAI_FIXTURE"],true,true],
+    [["?gclid=GOOGLE_FIXTURE","?oppref=OPENAI_FIXTURE"],true,true],
+    [["?oppref=OPENAI_FIXTURE","?gclid=GOOGLE_FIXTURE"],true,true],
+    [[""],false,false]
+  ];
+  for(const [paths,g,o] of cases){
+    const m=new Map();const storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v),removeItem:k=>m.delete(k)};
+    for(const path of paths){
+      const url="https://www.xusen.pro/"+path;
+      captureAttribution({url,now:new Date(now),storage,crypto:globalThis.crypto});
+      captureOrRead({approved:true,consent:true},{url:()=>url,storage:()=>storage},now);
+    }
+    assert.equal(m.has(ATTRIBUTION_STORAGE_KEY),true,"Google intentionally creates anonymous session even without a click");
+    assert.equal(m.has(OPENAI_CLICK_STORAGE_KEY),o);
+    assert.equal(JSON.parse(m.get(ATTRIBUTION_STORAGE_KEY)).last_touch.gclid,g?"GOOGLE_FIXTURE":null);
+    const google=m.get(ATTRIBUTION_STORAGE_KEY);const openai=m.get(OPENAI_CLICK_STORAGE_KEY);
+    assert.equal((google??"").includes("OPENAI_FIXTURE"),false);assert.equal((openai??"").includes("GOOGLE_FIXTURE"),false);
+    purgeOpenAIClick(()=>storage);assert.equal(m.get(ATTRIBUTION_STORAGE_KEY),google);
+  }
+});
+test("malformed OpenAI own key is removed only within approved consent gate",()=>{
+  const a=access("https://www.xusen.pro/");
+  a.m.set(ATTRIBUTION_STORAGE_KEY,"other");a.m.set(OPENAI_CLICK_STORAGE_KEY,"{invalid");
+  assert.equal(captureOrRead({approved:false,consent:true},a.io,now),null);assert.equal(a.m.get(OPENAI_CLICK_STORAGE_KEY),"{invalid");
+  assert.equal(captureOrRead({approved:true,consent:true},a.io,now),null);assert.equal(a.m.has(OPENAI_CLICK_STORAGE_KEY),false);
+  a.m.set(OPENAI_CLICK_STORAGE_KEY,"null");assert.equal(captureOrRead({approved:true,consent:true},a.io,now),null);
+  assert.equal(a.m.has(OPENAI_CLICK_STORAGE_KEY),false);assert.equal(a.m.get(ATTRIBUTION_STORAGE_KEY),"other");
+});
