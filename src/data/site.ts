@@ -1,3 +1,4 @@
+import { serviceHoursText, serviceOpeningHours } from "@/data/service-policy";
 export const siteConfig = {
   brandName: "焓耀空調工程",
   legalName: "焓耀空調工程有限公司",
@@ -12,8 +13,8 @@ export const siteConfig = {
   lineUrl: "https://line.me/R/ti/p/@451vpomq",
   email: "hanyao0105@gmail.com",
   companyAddress: "900 屏東縣屏東市建南路106號",
-  businessHours: "週一至週五 08:00–17:00",
-  openingHours: { dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"], opens: "08:00", closes: "17:00" },
+  businessHours: serviceHoursText,
+  openingHours: serviceOpeningHours,
   domain: "https://www.xusen.pro",
   serviceAreas: ["高雄市", "屏東縣"],
   gtmId: "GTM-5GS4HFP2",

@@ -1,3 +1,4 @@
+import { mixedFeePolicy, commercialSchedule } from "@/data/service-policy";
 export interface FAQItem {
   id: string;
   question: string;
@@ -13,7 +14,7 @@ export const faqsData: FAQItem[] = [
   {
     id: "faq-quote-fee",
     question: "到府估價要收費嗎？估價之後如果沒有要做可以嗎？",
-    answer: "安裝、清洗、商用空調到府場勘與估價免費；偏遠地區如有車馬費，會事先告知。冷氣維修、緊急水電到府檢測費為 300–500 元，委託維修可折抵，不施作則需支付檢測費。我們堅持「先場勘、確認工法、詳細報價，客戶同意後才施工」，現場決不強迫推銷，即使估價後決定暫不施作也完全沒有問題。"
+    answer: `${mixedFeePolicy}我們堅持「先場勘、確認工法、詳細報價，客戶同意後才施工」，現場決不強迫推銷，即使估價後決定暫不施作也完全沒有問題。`
   },
   {
     id: "faq-cleaning-method",
@@ -28,7 +29,7 @@ export const faqsData: FAQItem[] = [
   {
     id: "faq-commercial-night",
     question: "公司行號或餐飲店家的空調工程，可以配合非營業時間施工嗎？",
-    answer: "請先提供營業時段及施工需求，我們依可安排的工程時間與您確認。營業時間為週一至週五 08:00–17:00，沒有 24 小時或夜間到府服務。非營業時間可先用 LINE 留下地址、狀況與照片，我們將在營業時間回覆。"
+    answer: commercialSchedule
   }
 ];
 

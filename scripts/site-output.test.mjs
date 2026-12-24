@@ -16,6 +16,27 @@ function objects(data) {
   return [data, ...Object.values(data).flatMap(objects)];
 }
 const badText = /24\s*(?:個)?小時(?:服務|緊急|LINE)|\b24H\b|30\s*分鐘內確認出勤|立刻到場|第一銀行|六吋盤|高雄重仁骨科醫院|前金運動中心工程案|農科大廠|931940133/iu;
+// Test independently of the shared copy constants: wording must remain consistent with owner confirmation.
+const approvedNightSentence = "不承諾夜間、週末或假日施工";
+const approvedRepairFee = "到府檢測費為 300–500 元，委託維修可折抵，不施作則需支付檢測費";
+const unsupportedAfterHours = /(?:可(?:以|另行協商)?配合|可(?:以)?安排|會安排|配合排定|能配合|提供)[^。！？?]{0,70}(?:夜間|週末|假日|晚上|非營業(?:時間|時段))[^。！？?]{0,50}(?:施工|施作|工程|保養|到府|排程)/u;
+function hasUnsupportedAfterHours(raw) {
+  const cleaned = raw.replaceAll(approvedNightSentence, "").replaceAll("沒有 24 小時或夜間到府服務", "").normalize("NFKC");
+  // A customer question or their preferred contact time is not a service promise.
+  return (cleaned.match(/[^。！？?]+[。！？?]?/gu) ?? []).some(sentence =>
+    !/[？?]$/u.test(sentence.trim()) && unsupportedAfterHours.test(sentence)
+  );
+}
+for (const bad of [
+  "我們可配合排定在夜間、週末或假日等非營業時段，進行主機吊裝施工作業。",
+  "亦可配合店家非營業時間（夜間或週末假日）進行排程施工。",
+  "商業保養可另行協商配合非營業時間或夜間施工。",
+]) assert.ok(hasUnsupportedAfterHours(bad), "negative fixture: "+bad);
+for (const safe of [
+  "公司行號可以配合非營業時間施工嗎？",
+  "不承諾夜間、週末或假日施工。沒有 24 小時或夜間到府服務。非營業時間可先用 LINE 留下地址。",
+  "方便聯絡時間為平日晚上。",
+]) assert.equal(hasUnsupportedAfterHours(safe), false, "positive fixture: "+safe);
 for (const link of links) {
   const url = new URL(link);
   assert.equal(url.origin, base, link);
@@ -51,6 +72,27 @@ for (const link of links) {
   }, link);
   if (/^\/(?:lp\/ac-repair|services\/(?:ac-repair|emergency-plumbing-repair|plumbing-leak-repair)|areas\/kaohsiung-ac-repair)\//.test(url.pathname)) {
     assert.doesNotMatch(searchable, /免費\s*(?:到府|場勘)/u, link);
+  }
+  const bodyText = textOnly(visibleAndMetadata.slice(visibleAndMetadata.indexOf("<body")));
+  // Sentence-aware scan of visible content + metadata plus each structured FAQ answer
+  // independently, not raw serialized React props or questions.
+  const structuredAnswers = ld.filter(node=>node["@type"]==="FAQPage")
+    .flatMap(node=>Array.isArray(node.mainEntity)?node.mainEntity:[])
+    .map(q=>q.acceptedAnswer?.text ?? "");
+  assert.equal(hasUnsupportedAfterHours([bodyText, metadata].join("。")), false, link+" unauthorized after-hours promise");
+  for (const answer of structuredAnswers) assert.equal(hasUnsupportedAfterHours(answer),false,link+" unauthorized structured promise");
+  if (["/lp/commercial-ac/","/services/ac-cleaning/","/services/ac-cleaning/kaohsiung-pingtung/"].includes(url.pathname)) {
+    assert.ok(bodyText.includes(approvedNightSentence), link+" approved scheduling boundary missing");
+    assert.ok(bodyText.includes("營業時間為週一至週五 08:00–17:00"),link+" hours missing");
+    if (url.pathname!=="/lp/commercial-ac/") {
+      const matching=structuredAnswers.filter(a=>a.includes(approvedNightSentence));
+      assert.equal(matching.length,1,link+" missing/ambiguous FAQ answer");
+      assert.ok(bodyText.includes(textOnly(matching[0])),link+" structured FAQ answer differs from rendered text");
+    }
+  }
+  if (url.pathname==="/lp/ac-repair/") {
+    assert.ok(bodyText.includes(approvedRepairFee), link+" confirmed repair fee missing");
+    assert.doesNotMatch(bodyText, /檢測診斷費與車馬費|視距離與危險度|當場委託維修|此檢測費將全額折抵/u, link);
   }
   if (url.pathname === "/services/emergency-plumbing-repair/") {
     const faq = ld.find((node) => node["@type"] === "FAQPage");

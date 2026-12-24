@@ -1,3 +1,4 @@
+import { emergencyContactAnswer, repairInspectionFee } from "@/data/service-policy";
 import { businessRef } from "@/lib/schema";
 import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
@@ -30,12 +31,12 @@ const faqs = [
   {
     id: "faq-ep-1",
     question: "晚上或假日發生水電故障，可以怎麼聯絡？",
-    answer: "營業時間為週一至週五 08:00–17:00，沒有 24 小時或夜間到府服務。非營業時間可先用 LINE 留下地址、狀況與照片，我們將在營業時間回覆。如有漏電或大量漏水，請在安全可及、無觸電風險時先關總電源或自來水總閥；切勿接觸帶電或濕水的設備。有立即危險請撥 119。"
+    answer: emergencyContactAnswer
   },
   {
     id: "faq-ep-2",
     question: "到府檢測及後續維修如何計費？",
-    answer: "到府檢測費為 300–500 元，委託維修可折抵，不施作則需支付檢測費；檢測後再確認施工項目和報價。"
+    answer: `${repairInspectionFee}檢測後再確認施工項目和報價。`
   },
   {
     id: "faq-ep-3",
@@ -50,7 +51,7 @@ const faqs = [
   {
     id: "faq-ep-5",
     question: "跳電查修後找不到原因，也要收費嗎？",
-    answer: "到府檢測費為 300–500 元，委託維修可折抵；未能判定原因時，仍需支付已事先確認的檢測費。我們會如實說明檢查結果及後續建議。"
+    answer: `${repairInspectionFee}未能判定原因時，我們會如實說明檢查結果及後續建議。`
   }
 ];
 
