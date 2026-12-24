@@ -91,3 +91,30 @@ test("actual internal staging: disabled zero reads, missing UNKNOWN, duplicate i
   assert.equal(db.prepare("SELECT count(*) AS n FROM oai_inquiry_outbox").get().n,1);
   assert.equal(db.prepare("SELECT state FROM oai_inquiry_outbox").get().state,"HOLD"); db.close();
 });
+
+test("source ordering and rollback do not touch Google storage or add oppref to legacy prepare", () => {
+  const g={approved:true,consent:true};
+  for(const sequence of [
+    ["?gclid=SYNTHETIC-GOOGLE"],["?oppref=SYNTHETIC-OAI"],
+    ["?gclid=SYNTHETIC-GOOGLE","?oppref=SYNTHETIC-OAI"],
+    ["?oppref=SYNTHETIC-OAI","?gclid=SYNTHETIC-GOOGLE"],[""]
+  ]){
+   const a=access("https://www.xusen.pro/");
+   a.m.set("google_fixture_unchanged","FIXED-GOOGLE-STATE");
+   let out=null;
+   for(const suffix of sequence) out=captureOrRead(g,{...a.io,url:()=>"https://www.xusen.pro/"+suffix},now);
+   assert.equal(Boolean(out),sequence.some(s=>s.includes("oppref=")));
+   assert.equal(a.m.get("google_fixture_unchanged"),"FIXED-GOOGLE-STATE");
+   // Rollback OFF leaves all key access at zero, then explicit confirmed cleanup may remove only OpenAI.
+   const reads=a.reads();
+   assert.equal(captureAuthorizedOpenAIEntry(()=>true,a.io,now),null);
+   assert.equal(a.reads(),reads);
+   purgeOpenAIClick(a.io.storage);
+   assert.equal(a.m.has(OPENAI_CLICK_STORAGE_KEY),false);
+   assert.equal(a.m.get("google_fixture_unchanged"),"FIXED-GOOGLE-STATE");
+  }
+  const legacy=readFileSync(new URL("../src/lib/line-contact.ts",import.meta.url),"utf8");
+  const handler=readFileSync(new URL("../functions/api/line/prepare.ts",import.meta.url),"utf8");
+  assert.doesNotMatch(legacy,/oppref|hy_oai_click_v1/);
+  assert.doesNotMatch(handler,/oppref|oai_click_refs/);
+});

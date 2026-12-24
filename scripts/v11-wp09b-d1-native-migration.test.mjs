@@ -19,7 +19,27 @@ assert.ok(existsSync(wranglerBin), "WRANGLER_LOCAL_BINARY_NOT_FOUND");
 const allMigrationFiles = readdirSync(migrationsDir)
   .filter((name) => /^\d{4}_.*\.sql$/.test(name))
   .sort();
-assert.equal(allMigrationFiles.at(-1), "0017_v11_multi_stage_conversion_types.sql");
+// Keep the original full 0001–0017 chain strictly intact and admit only reserved WP5 0019.
+assert.deepEqual(allMigrationFiles, [
+  "0001_attribution_v1.sql",
+  "0002_attribution_retention_integrity.sql",
+  "0003_line_webhook_foundation.sql",
+  "0004_google_uploader_state.sql",
+  "0005_business_conversion_identity_contract.sql",
+  "0006_p1c2_i2_canonical_integrity.sql",
+  "0007_canonical_outbox_delivery.sql",
+  "0008_attribution_abuse_rate_state.sql",
+  "0009_immutable_lead_attribution_snapshot.sql",
+  "0010_provider_transport_recovery.sql",
+  "0011_atomic_terminal_completion.sql",
+  "0012_provider_quality_evidence.sql",
+  "0013_high_intent_signal_shadow.sql",
+  "0014_enhanced_user_data_snapshot.sql",
+  "0015_v11_observability_hardening.sql",
+  "0016_v11_business_stage_ledger.sql",
+  "0017_v11_multi_stage_conversion_types.sql",
+  "0019_openai_inquiry_scaffold.sql",
+]);
 
 function makeSandbox(label) {
   const sandboxRoot = mkdtempSync(path.join(tmpdir(), `hanyao-wp09b-${label}-`));
@@ -559,10 +579,14 @@ function runPositive() {
     assert.deepEqual(typeCounts, { verified: 1, qualified: 1, won: 1, qualified_outbox: 1, won_outbox: 1 });
     const applied = migrationNames(sandbox);
     assert.ok(applied.some((name) => name.includes("0017_v11_multi_stage_conversion_types")), "0017 not recorded by Wrangler D1 local migrations");
+    assert.ok(applied.some((name) => name.includes("0019_openai_inquiry_scaffold")), "0019 not recorded by Wrangler D1 local migrations");
+    for (const table of ["oai_measurement_consent", "oai_click_refs", "oai_inquiry_outbox"]) {
+      assert.equal(firstRow(sandbox, "SELECT count(*) AS n FROM "+table+";")?.n, 0, "WP5 must introduce empty hold-only tables");
+    }
 
     return {
       inventory,
-      migrationReplay: "0001->0017",
+      migrationReplay: "0001->0017->0019",
       legacyIndexCount: preIndexNames.length,
       preservedTableCount: Object.keys(preTableCounts).length,
       typeCounts,
@@ -616,7 +640,7 @@ console.log(JSON.stringify({
   result: "V11_WP09B_D1_NATIVE_MIGRATION_SAFETY_PASS",
   wrangler: wranglerPackage.version,
   tests: {
-    T147: "PASS_D1_LOCAL_0001_TO_0017",
+    T147: "PASS_D1_LOCAL_0001_TO_0017_AND_0019",
     T148: "PASS_POPULATED_FK_GRAPH",
     T149: "PASS_CANONICAL_IDS_TRANSACTION_DESTINATION_PRESERVED",
     T150: "PASS_PROVIDER_ATTEMPT_LEASE_PRESERVED",

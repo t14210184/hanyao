@@ -9,7 +9,27 @@ const files = fs.readdirSync(migrationsDir)
   .filter((name) => /^\d{4}_.*\.sql$/.test(name))
   .sort();
 
-assert.equal(files.at(-1), "0017_v11_multi_stage_conversion_types.sql");
+// Preserve every original migration and accept only the explicitly reserved additive migration.
+assert.deepEqual(files, [
+  "0001_attribution_v1.sql",
+  "0002_attribution_retention_integrity.sql",
+  "0003_line_webhook_foundation.sql",
+  "0004_google_uploader_state.sql",
+  "0005_business_conversion_identity_contract.sql",
+  "0006_p1c2_i2_canonical_integrity.sql",
+  "0007_canonical_outbox_delivery.sql",
+  "0008_attribution_abuse_rate_state.sql",
+  "0009_immutable_lead_attribution_snapshot.sql",
+  "0010_provider_transport_recovery.sql",
+  "0011_atomic_terminal_completion.sql",
+  "0012_provider_quality_evidence.sql",
+  "0013_high_intent_signal_shadow.sql",
+  "0014_enhanced_user_data_snapshot.sql",
+  "0015_v11_observability_hardening.sql",
+  "0016_v11_business_stage_ledger.sql",
+  "0017_v11_multi_stage_conversion_types.sql",
+  "0019_openai_inquiry_scaffold.sql",
+]);
 const db = new DatabaseSync(":memory:");
 db.exec("PRAGMA foreign_keys = ON;");
 for (const file of files) {
@@ -44,6 +64,11 @@ for (const table of ["business_conversions", "business_conversion_dedupe_locks",
 assert.ok(columns("conversion_outbox").has("stage_event_id"));
 assert.ok(columns("conversion_outbox").has("conversion_value_micros"));
 assert.ok(columns("conversion_outbox").has("currency_code"));
+
+for (const table of ["oai_measurement_consent", "oai_click_refs", "oai_inquiry_outbox"]) {
+  assert.equal(db.prepare("SELECT count(*) AS n FROM "+table).get().n, 0, "WP5 tables must start empty");
+}
+assert.deepEqual(db.prepare("PRAGMA foreign_key_check").all(), []);
 
 console.log(JSON.stringify({
   result: "V13_P1_M03_MIGRATION_PASS",
