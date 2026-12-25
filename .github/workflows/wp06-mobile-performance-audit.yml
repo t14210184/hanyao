@@ -3,16 +3,6 @@ name: WP06 mobile performance audit
 on:
   workflow_dispatch:
   pull_request:
-    branches:
-      - main
-    paths:
-      - ".github/workflows/wp06-mobile-performance-audit.yml"
-      - "scripts/wp06-lighthouse-summarize.mjs"
-      - "src/**"
-      - "public/**"
-      - "next.config.*"
-      - "package.json"
-      - "package-lock.json"
 
 concurrency:
   group: wp06-mobile-performance-${{ github.event.pull_request.number || github.ref }}
@@ -23,12 +13,12 @@ permissions:
 
 jobs:
   lighthouse-mobile:
-    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'feat/wp06-')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       WP06_RUNS: "3"
-      WP06_BASE_URL: "https://www.xusen.pro"
+      WP06_BASE_URL: "http://127.0.0.1:8976"
+      WP06_MODE: candidate
     steps:
       - name: Checkout exact candidate
         uses: actions/checkout@v4
@@ -37,6 +27,21 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+
+      - name: Build candidate export
+        run: npm ci && npm run build
+
+      - name: Serve candidate on loopback only
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m http.server 8976 --bind 127.0.0.1 --directory out > /tmp/wp06-http.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS "$WP06_BASE_URL/" >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/wp06-http.log
+          exit 1
 
       - name: Resolve Chrome and pin Lighthouse
         shell: bash
@@ -52,7 +57,7 @@ jobs:
           node --version
           npx --yes lighthouse@13.4.1 --version
 
-      - name: Run 3x Lighthouse mobile per production page
+      - name: Run 3x Lighthouse mobile per candidate page
         shell: bash
         run: |
           set -euo pipefail
@@ -63,6 +68,10 @@ jobs:
             "cleaning:/services/ac-cleaning/"
             "installation:/services/ac-installation/"
             "commercial:/services/commercial-ac/"
+            "lp-repair:/lp/ac-repair/"
+            "lp-cleaning:/lp/ac-cleaning/"
+            "lp-installation:/lp/ac-installation/"
+            "lp-commercial:/lp/commercial-ac/"
           )
 
           for page in "${pages[@]}"; do
@@ -79,7 +88,7 @@ jobs:
                   --form-factor=mobile \
                   --throttling-method=simulate \
                   --max-wait-for-load=60000 \
-                  --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage" \
+                  --chrome-flags="--headless --no-sandbox --disable-dev-shm-usage --no-proxy-server --host-resolver-rules='MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'" \
                   --output=json \
                   --output-path="$output" \
                   --quiet; then
@@ -102,8 +111,10 @@ jobs:
           node scripts/wp06-lighthouse-summarize.mjs .wp06-lighthouse > /tmp/wp06-summary.stdout.json
           cat .wp06-lighthouse/summary.md >> "$GITHUB_STEP_SUMMARY"
           cat .wp06-lighthouse/summary.md
+          node -e 'const s=require("./.wp06-lighthouse/summary.json"); if(!s.pass) process.exit(1);'
 
       - name: Upload reproducible WP06 evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: wp06-lighthouse-mobile-${{ github.sha }}

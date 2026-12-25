@@ -38,6 +38,7 @@ jobs:
           npm run test:site:output
           npm run test:line:prepare-degrade
           node scripts/gtm-static-host-gate.test.mjs
+          node --test scripts/wp06-lighthouse-summarize.test.mjs
       - name: Verify candidate landing-page browser matrix
         shell: bash
         run: |
