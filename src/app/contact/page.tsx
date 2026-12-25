@@ -3,7 +3,7 @@ import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
 import ContactClient from "./ContactClient";
 
-const pageTitle = "聯絡焓耀空調｜免費到府估價與空調維修預約";
+const pageTitle = "聯絡焓耀空調｜安裝估價、清洗與維修預約";
 const pageDescription = "焓耀空調工程提供高雄、屏東地區冷氣安裝估價、舊換新規劃、故障檢修與冷氣高壓清洗保養。歡迎填表、打電話或 LINE 傳現場照片，我們將依現場狀況與排程進行評估安排。";
 const canonicalUrl = "https://www.xusen.pro/contact/";
 

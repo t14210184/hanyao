@@ -1,5 +1,7 @@
 "use client";
 
+import { commercialCleaningAnswer } from "@/data/service-policy";
+
 import React from "react";
 import Link from "next/link";
 import FinalCTA from "@/components/FinalCTA";
@@ -64,7 +66,7 @@ const services = [
   },
   {
     title: "商用空調保養",
-    desc: "針對辦公室、診所、餐飲店家等商用空調系統提供定期保養估價，可配合非營業時間排程施工。"
+    desc: "針對辦公室、診所、餐飲店家等商用空調系統提供定期保養估價，依營業時間與雙方確認的排程安排。"
   }
 ];
 
@@ -155,7 +157,7 @@ const faqs = [
   {
     id: "faq-cleaning-8",
     question: "店面或辦公室可以定期保養嗎？",
-    answer: "可以。營業場所因為長時間運轉且空氣流通量大，極易累積灰塵油煙。我們提供商用空調定期清洗保養服務，亦可配合店家非營業時間（夜間或週末假日）進行排程施工。"
+    answer: commercialCleaningAnswer
   },
   {
     id: "faq-cleaning-9",
@@ -217,7 +219,7 @@ export default function AcCleaningServiceClient() {
             </CTAButton>
           </div>
           <p className="mt-3 text-xs text-slate-500">
-            建議先準備：機型銘牌照片・清洗台數・所在地區；送出後再依現場條件確認清洗方式與排程。
+            建議先準備：機型銘牌照片・清洗台數・所在地區；請在 LINE 傳送需求，再依實際回覆及現場條件確認清洗方式與排程。
           </p>
 
           {/* Trust Points */}

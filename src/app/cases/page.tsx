@@ -3,8 +3,8 @@ import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
 import CasesClient from "./CasesClient";
 
-const pageTitle = "工程實績與案例方向｜舊網站公開資料整理 - 焓耀空調";
-const pageDescription = "焓耀空調工程提供高雄與屏東商用及家用空調實績案例方向，包含第一銀行、精密工業、化學工廠空調規劃、農科大廠、六吋盤早午餐與冰水主機拆組。實地到府場勘提供解決方案。";
+const pageTitle = "工程實績與案例方向｜商用與工程案例類型 - 焓耀空調";
+const pageDescription = "焓耀空調工程提供高雄與屏東商用及家用空調實績案例方向，包含金融機構分行、精密工業、化學工廠空調規劃、農業生技園區廠房、連鎖早午餐店與冰水主機拆組。實地到府場勘提供解決方案。";
 const canonicalUrl = "https://www.xusen.pro/cases/";
 
 export const metadata: Metadata = {

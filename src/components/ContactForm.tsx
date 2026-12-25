@@ -41,11 +41,14 @@ export default function ContactForm({
   defaultService = "",
   serviceOptions,
 }: ContactFormProps = {}) {
+  const allOptions: ServiceOption[] = serviceOptions ?? servicesData;
+  const optionIds = allOptions.map((option) => option.id).join("|");
+  const resetService = allOptions.some((option) => option.id === defaultService) ? defaultService : "";
   const [formData, setFormData] = useState({
     name: "",
     phone: "",
     area: "all",
-    service: "",
+    service: resetService,
     message: "",
   });
 
@@ -65,12 +68,9 @@ export default function ContactForm({
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
     const preService = params.get("service");
-    if (preService) {
-      setFormData((prev) => ({ ...prev, service: preService }));
-    } else if (defaultService) {
-      setFormData((prev) => ({ ...prev, service: defaultService }));
-    }
-  }, [defaultService]);
+    const selected = preService && optionIds.split("|").includes(preService) ? preService : resetService;
+    setFormData((prev) => ({ ...prev, service: selected }));
+  }, [optionIds, resetService]);
 
   const handleChange = (
     e: React.ChangeEvent<
@@ -132,7 +132,7 @@ export default function ContactForm({
       });
       return;
     }
-    if (!formData.service) {
+    if (!allOptions.some((option) => option.id === formData.service)) {
       setErrors({ form: "請選擇您需要的服務項目" });
       trackEvent("form_error", {
         form_location: formLocation,
@@ -144,7 +144,6 @@ export default function ContactForm({
     }
 
     // 2. Resolve labels
-    const allOptions: ServiceOption[] = serviceOptions ?? servicesData;
     const serviceLabel =
       allOptions.find((s) => s.id === formData.service)?.name ??
       formData.service;
@@ -163,7 +162,7 @@ export default function ContactForm({
     const isMobile = isMobileLineClient();
     const desktopHandoff = isMobile
       ? null
-      : buildDesktopLineQrHandoff(serverLeadToken);
+      : buildDesktopLineQrHandoff(serverLeadToken, formData.service);
 
     const lineText = [
       "您好，我想諮詢焓耀空調工程：",
@@ -268,7 +267,7 @@ export default function ContactForm({
       name: "",
       phone: "",
       area: "all",
-      service: "",
+      service: resetService,
       message: "",
     });
     setErrors({});
@@ -530,7 +529,7 @@ export default function ContactForm({
             </p>
             <p className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-2">
               <span className="shrink-0 font-bold text-white">💻 電腦瀏覽：</span>
-              <span>電腦瀏覽時，送出後會在本頁顯示本機 QR。掃描只會帶入詢價編號，表單完整內容不會上傳或編進 QR；請在手機 LINE 確認後送出，再補充需求或照片。</span>
+              <span>電腦瀏覽時，送出後會在本頁顯示本機 QR。掃描只會帶入詢價編號及已選的服務類別，表單完整內容不會上傳或編進 QR；請在手機 LINE 確認後送出，再補充需求或照片。</span>
             </p>
           </div>
           <div className="pt-3 text-center md:hidden border-t border-slate-900">

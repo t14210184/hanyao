@@ -2,6 +2,7 @@
  * Safe client-side GTM dataLayer tracking helper.
  * Only runs in the browser; no-op on the server (SSR / Static Export).
  */
+import { normalizeServiceType } from "./service-type.ts";
 import { getSafeAttributionAnalyticsDimensions } from "./attribution.ts";
 
 // 30 秒防重複觸發機制
@@ -130,11 +131,7 @@ export const trackLineContactAttempt = (options: LineContactOptions) => {
     contact_method: options.contact_method,
     page_path: options.page_path,
     event_source: event_source,
-    service_type:
-      typeof options.service_type === "string" &&
-      /^[a-z0-9_]{1,64}$/.test(options.service_type)
-        ? options.service_type
-        : undefined,
+    service_type: normalizeServiceType(options.service_type),
     prepare_status: options.prepare_status,
     handoff_type: options.handoff_type,
     landing_path: attributionDimensions.landing_path,
@@ -154,6 +151,7 @@ export interface PhoneClickOptions {
     | "contact_form"
     | "unknown";
   page_path?: string;
+  service_type?: unknown;
 }
 
 export const trackPhoneClickAttempt = (options: PhoneClickOptions) => {
@@ -179,6 +177,7 @@ export const trackPhoneClickAttempt = (options: PhoneClickOptions) => {
   pushSafeDataLayerEvent("phone_click_attempt", {
     contact_channel: "phone",
     contact_method: "tel_click",
+    service_type: normalizeServiceType(options.service_type),
     page_path: options.page_path,
     event_source: event_source,
   });
@@ -237,6 +236,7 @@ export const trackEvent = (
     const pos = params.cta_position || params.cta_location;
     trackPhoneClickAttempt({
       event_source: resolveSource(pos),
+      service_type: params.service_type,
     });
   } 
   // 舊事件 line_quote_copy 將由表單自行觸發新事件，在此忽略以防重複計算

@@ -1,3 +1,4 @@
+import { areaServiceNode } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -29,24 +30,7 @@ const pageSchema = {
   "url": canonicalUrl
 };
 
-const localSchema = {
-  "@context": "https://schema.org",
-  "@type": "HVACBusiness",
-  "name": "焓耀空調工程有限公司 - 屏東總部",
-  "telephone": "+886-931940133",
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": "建南路106號",
-    "addressLocality": "屏東市",
-    "addressRegion": "屏東縣",
-    "postalCode": "900",
-    "addressCountry": "TW"
-  },
-  "areaServed": {
-    "@type": "AdministrativeArea",
-    "name": "屏東縣"
-  }
-};
+const localSchema = areaServiceNode({ name: pageTitle, description: pageDescription, url: canonicalUrl, area: "屏東縣" });
 
 const faqSchema = {
   "@context": "https://schema.org",
@@ -73,7 +57,7 @@ const faqSchema = {
       "name": "屏東地區預約冷氣安裝或清洗，排程與預約流程為何？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "我們提供屏東地區到府服務，均採派工到府行動服務（無對外開放實體門市）。預約到府場勘或施作，將由客服與您聯繫並依實際派工狀況規劃排定。"
+        "text": "我們提供屏東地區到府服務，均採派工到府行動服務（無對外開放實體門市）。請先將需求透過 LINE 傳送或電話告知客服，到府場勘或施作依實際確認及派工狀況規劃排定。"
       }
     }
   ]

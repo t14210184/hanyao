@@ -1,3 +1,4 @@
+import { businessRef } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -50,23 +51,7 @@ const serviceSchema = {
   name: "商用空調工程｜辦公室、店面、廠房、VRF與冰水主機規劃",
   description: pageDescription,
   url: canonicalUrl,
-  provider: {
-    "@type": "HVACBusiness",
-    name: siteConfig.brandName,
-    url: siteConfig.domain,
-    telephone: siteConfig.phone1,
-    address: {
-      "@type": "PostalAddress",
-      addressLocality: "屏東市",
-      addressRegion: "屏東縣",
-      addressCountry: "TW",
-      streetAddress: siteConfig.companyAddress,
-    },
-    areaServed: [
-      { "@type": "City", name: "高雄市" },
-      { "@type": "AdministrativeArea", name: "屏東縣" },
-    ],
-  },
+  provider: businessRef(),
   areaServed: [
     { "@type": "City", name: "高雄市" },
     { "@type": "AdministrativeArea", name: "屏東縣" },

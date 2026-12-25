@@ -12,8 +12,8 @@ export default function MobileStickyCTA() {
     pathname?.includes("/services/commercial-ac") || pathname?.includes("/lp/commercial-ac");
   const isRepair =
     pathname?.includes("/services/ac-repair") || pathname?.includes("/lp/ac-repair");
-  const isCleaning = pathname?.includes("/services/ac-cleaning");
-  const isInstallation = pathname?.includes("/services/ac-installation");
+  const isCleaning = pathname?.includes("/services/ac-cleaning") || pathname?.includes("/lp/ac-cleaning");
+  const isInstallation = pathname?.includes("/services/ac-installation") || pathname?.includes("/lp/ac-installation");
   const isPaidServiceLanding = isCommercial || isRepair || isCleaning || isInstallation;
   const [hasContactSection, setHasContactSection] = useState(false);
 

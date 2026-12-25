@@ -461,7 +461,8 @@ export default function PlumbingLeakRepairClient() {
             heading="預約漏水抓漏・免費諮詢"
             subheading="請描述滲水位置或傳照片，我們為您評估抓漏方式與修繕費用"
             formLocation="plumbing_leak_repair_page"
-            defaultService="ac-repair"
+            defaultService="plumbing-leak"
+            serviceOptions={[{ id: "plumbing-leak", name: "漏水檢修" }, { id: "general", name: "其他需求" }]}
           />
         </div>
       </section>

@@ -1,5 +1,7 @@
 "use client";
 
+import { commercialSchedule } from "@/data/service-policy";
+
 import React, { useState, useEffect } from "react";
 import LandingHero from "@/components/LandingHero";
 import PriceFactorsSection from "@/components/PriceFactorsSection";
@@ -35,7 +37,7 @@ const fieldCards = [
     ctaLine: "LINE 傳圖初步判斷"
   },
   {
-    title: "醫療 / 特特殊空間",
+    title: "醫療 / 特殊空間",
     pain: "診所或照護空間對落塵、落菌數與氣流迴圈方向要求極高，普通冷氣無法滿足。",
     solution: "規劃防菌防霉風管、HEPA過濾機組、微正壓與恆溫氣流流向設計。",
     cta: "預約醫療場勘",
@@ -125,7 +127,7 @@ const faqItems = [
   {
     id: "comm-faq-3",
     question: "公司行號或工廠廠辦施工，可以配合非營業時間施作嗎？",
-    answer: "可以。為確保不影響您的企業日間辦公、產線運作或店面營業，我們可配合排定在夜間、週末或假日等非營業時段，進行主機吊裝、打洞配管與大型穿牆施工作業，以不干擾您的營運為首要目標。"
+    answer: commercialSchedule
   },
   {
     id: "comm-faq-4",
@@ -170,21 +172,6 @@ export default function CommercialAcLpClient() {
   };
 
   const areaName = getAreaName();
-  const pageTitle = `焓耀空調工程｜${areaName}商用空調工程、中央空調與冰水主機維修保養`;
-  const pageDescription = `焓耀空調工程提供${areaName}商用空調工程、中央空調、冰水主機、VRV 多聯式空調、商用空調保養與年度維護合約。可 LINE 傳平面圖與設備照片，初步判斷後安排場勘。`;
-
-  useEffect(() => {
-    document.title = pageTitle;
-    const descMeta = document.querySelector('meta[name="description"]');
-    if (descMeta) {
-      descMeta.setAttribute("content", pageDescription);
-    }
-    const canonicalLink = document.querySelector('link[rel="canonical"]');
-    if (canonicalLink) {
-      canonicalLink.setAttribute("href", `https://www.xusen.pro/lp/commercial-ac/?area=${currentArea}`);
-    }
-  }, [pageTitle, pageDescription, currentArea]);
-
   const handlePhoneClick = (ctaPosition: string) => {
     trackEvent("phone_click", {
       service_type: "commercial_ac",
@@ -361,7 +348,7 @@ export default function CommercialAcLpClient() {
               商用空調工程常見問題解答
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              為您解答關於商用場勘流程、配合非營業時間施工以及維護合約等工程疑問。
+              為您解答關於商用場勘流程、營業時間內的施工排程以及維護合約等工程疑問。
             </p>
           </div>
           <FAQAccordion items={faqItems} />
@@ -379,7 +366,7 @@ export default function CommercialAcLpClient() {
               商用空調工程需先了解現場條件，不建議只用電話直接報價。您可以先 LINE 傳平面圖、現場照片與設備銘牌做初步判斷，必要時約定時間安排現場場勘後再提供建議。
             </p>
           </div>
-          <ContactForm />
+          <ContactForm defaultService="commercial-ac" formLocation="lp_commercial_ac" />
         </div>
       </section>
 

@@ -1,11 +1,13 @@
+import { emergencyContactAnswer, repairInspectionFee } from "@/data/service-policy";
+import { businessRef } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
 import JsonLd from "@/components/JsonLd";
 import EmergencyPlumbingRepairClient from "./EmergencyPlumbingRepairClient";
 
-const pageTitle = "高雄屏東24小時緊急水電維修｜跳電查修、水管破裂、堵塞疏通｜焓耀空調工程";
-const pageDescription = "焓耀空調工程提供高雄、屏東緊急水電搶修服務。專業檢測跳電異常、漏電跳脫、水管爆裂漏水、馬桶水管堵塞疏通。基本出工費透明，確認施工全額折抵。歡迎 24H LINE 或電話叫修。";
+const pageTitle = "高雄屏東緊急水電維修｜跳電查修、水管破裂、堵塞疏通｜焓耀空調工程";
+const pageDescription = "焓耀空調工程提供高雄、屏東緊急水電搶修服務。專業檢測跳電異常、漏電跳脫、水管爆裂漏水、馬桶水管堵塞疏通。可先用 LINE 或來電說明需求，確認能否安排、時間與費用。";
 const canonicalUrl = "https://www.xusen.pro/services/emergency-plumbing-repair/";
 
 export const metadata: Metadata = {
@@ -27,13 +29,13 @@ export const metadata: Metadata = {
 const faqs = [
   {
     id: "faq-ep-1",
-    question: "半夜叫修水電，師傅真的會來嗎？夜間有加成費用嗎？",
-    answer: "我們提供 24 小時服務，高雄屏東市區緊急叫修，師傅 30 分鐘內確認出勤。夜間（22:00–06:00）加收緊急服務費 NT$500–1,000，到場後現場告知，雙方同意後才施作，絕不事後追加。"
+    question: "晚上或假日發生水電故障，可以怎麼聯絡？",
+    answer: emergencyContactAnswer
   },
   {
     id: "faq-ep-2",
-    question: "師傅到場檢測後，如果我不想修，基本出工費還是要付嗎？",
-    answer: "是的，基本出工費（NT$300–500）為到場檢測費用，若您決定不施作，需支付此費用。若當場確認施作，這筆費用將全額折抵維修工資，不會重複計費。"
+    question: "到府檢測及後續維修如何計費？",
+    answer: `${repairInspectionFee}檢測後再確認施工項目和報價。`
   },
   {
     id: "faq-ep-3",
@@ -43,12 +45,12 @@ const faqs = [
   {
     id: "faq-ep-4",
     question: "加壓馬達一直轉不停是壞了嗎？",
-    answer: "不一定是馬達本身損壞。可先試著將馬達端水閥關閉，若馬達立刻停止，代表室內管路存在漏水；若仍持續運轉，代表馬達壓力開開或控制盤故障。建議聯繫我們到場精確診斷。"
+    answer: "不一定是馬達本身損壞。可先試著將馬達端水閥關閉，若馬達立刻停止，代表室內管路存在漏水；若仍持續運轉，代表馬達壓力開關或控制盤故障。建議聯繫我們到場精確診斷。"
   },
   {
     id: "faq-ep-5",
     question: "跳電查修後找不到原因，也要收費嗎？",
-    answer: "若師傅在合理檢測範圍內確實無法判定跳電原因，我們將如實告知並說明後續方向，費用部分依現場溝通後決定。我們的原則是：透明告知、同意後才收費。"
+    answer: `${repairInspectionFee}未能判定原因時，我們會如實說明檢查結果及後續建議。`
   }
 ];
 
@@ -87,37 +89,6 @@ const breadcrumbSchema = {
   ]
 };
 
-// HVACBusiness Schema
-const businessSchema = {
-  "@context": "https://schema.org",
-  "@type": "HVACBusiness",
-  "name": siteConfig.brandName,
-  "url": siteConfig.domain,
-  "telephone": `+886-${siteConfig.phone1.replace(/-/g, "")}`,
-  "email": siteConfig.email,
-  "address": {
-    "@type": "PostalAddress",
-    "streetAddress": siteConfig.companyAddress,
-    "addressLocality": "屏東市",
-    "addressCountry": "TW"
-  },
-  "areaServed": [
-    {
-      "@type": "AdministrativeArea",
-      "name": "高雄市"
-    },
-    {
-      "@type": "AdministrativeArea",
-      "name": "屏東縣"
-    }
-  ],
-  "serviceType": [
-    "緊急水電維修",
-    "跳電查修",
-    "水管破裂搶修",
-    "馬桶堵塞疏通"
-  ]
-};
 
 // Service Schema
 const serviceSchema = {
@@ -125,10 +96,7 @@ const serviceSchema = {
   "@type": "Service",
   "serviceType": "EmergencyPlumbingRepair",
   "name": "緊急水電維修與故障排除",
-  "provider": {
-    "@type": "HVACBusiness",
-    "name": siteConfig.brandName
-  },
+  "provider": businessRef(),
   "areaServed": [
     {
       "@type": "AdministrativeArea",
@@ -139,7 +107,7 @@ const serviceSchema = {
       "name": "屏東縣"
     }
   ],
-  "description": "提供高雄、屏東 24 小時緊急水電搶修，包含跳電查修、水管破裂封管、馬桶堵塞疏通、加壓馬達故障排除。"
+  "description": "提供高雄、屏東緊急水電維修洽詢，包含跳電查修、水管破裂封管、馬桶堵塞疏通、加壓馬達故障排除。"
 };
 
 // FAQ Schema
@@ -162,7 +130,6 @@ export default function EmergencyPlumbingRepairPage() {
       {/* JSON-LD Schemas — 由 Server Component 輸出 */}
       <JsonLd schema={pageSchema} />
       <JsonLd schema={breadcrumbSchema} />
-      <JsonLd schema={businessSchema} />
       <JsonLd schema={serviceSchema} />
       <JsonLd schema={faqSchema} />
 

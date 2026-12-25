@@ -137,15 +137,15 @@ export default function AcCleaningLpClient() {
               預約冷氣現場清洗保養
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              請填寫您的資料與冷氣機型，我們將儘速與您確認施作台數、報價與到府清洗排程。
+              填寫後會整理成 LINE 訊息，請在 LINE 按「傳送」，需求才會送達。
             </p>
           </div>
-          <ContactForm />
+          <ContactForm defaultService="ac-cleaning" formLocation="lp_ac_cleaning" />
         </div>
       </section>
 
       {/* Final CTA */}
-      <FinalCTA />
+      <FinalCTA serviceType="ac_cleaning" />
     </main>
   );
 }

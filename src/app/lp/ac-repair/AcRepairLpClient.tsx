@@ -1,5 +1,7 @@
 "use client";
 
+import { repairInspectionFee } from "@/data/service-policy";
+
 import React from "react";
 import LandingHero from "@/components/LandingHero";
 import PainPointCards from "@/components/PainPointCards";
@@ -61,7 +63,7 @@ const faqItems = [
   {
     id: "rep-faq-2",
     question: "如果師傅到府檢查後報價，我覺得太貴決定不修，需要付費嗎？",
-    answer: "若技師到府進行詳細檢測並說明故障原因後，您評估機器過於老舊而決定不予維修，我們僅會收取基本的檢測診斷費與車馬費（高雄與屏東市區一般為300-500元，視距離與危險度而定）。若您決定當場委託維修，則此檢測費將全額折抵，不另加收。"
+    answer: repairInspectionFee
   },
   {
     id: "rep-faq-3",
@@ -137,15 +139,15 @@ export default function AcRepairLpClient() {
               預約到府冷氣檢修
             </h2>
             <p className="text-sm text-slate-400 mt-2">
-              請留下您的姓名與電話，並描述冷氣故障症狀，我們將儘速安排工程師與您聯繫。
+              填寫後會整理成 LINE 訊息，請在 LINE 按「傳送」，需求才會送達。
             </p>
           </div>
-          <ContactForm />
+          <ContactForm defaultService="ac-repair" formLocation="lp_ac_repair" />
         </div>
       </section>
 
       {/* Final CTA */}
-      <FinalCTA />
+      <FinalCTA serviceType="ac_repair" />
     </main>
   );
 }

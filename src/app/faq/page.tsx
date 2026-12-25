@@ -1,3 +1,4 @@
+import { lineFormDeliveryAnswer } from "@/data/faqs";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -94,7 +95,7 @@ const pageSchema = {
       "name": "表單送出後如何聯繫？",
       "acceptedAnswer": {
         "@type": "Answer",
-        "text": "收到您的線上預約估價或故障填單後，我們的技師會優先查閱您描述的空調需求或 LINE 傳送的現場照片，並以電話或簡訊與您聯繫，約定方便的到府時間。現場檢查分析故障點後，會先列出明細報價，經您同意後再行施工。"
+        "text": lineFormDeliveryAnswer
       }
     }
   ]

@@ -1,8 +1,11 @@
 "use client";
 
+import { freeAssessment, remoteTravelNotice, repairInspectionFee, mixedFeePolicy } from "@/data/service-policy";
+
 import React from "react";
 import { siteConfig } from "@/data/site";
 import CTAButton from "./CTAButton";
+import { normalizeServiceType } from "@/lib/service-type";
 
 interface FinalCTAProps {
   serviceType?: string;
@@ -19,6 +22,15 @@ export default function FinalCTA({
   onPhoneClick,
   onLineClick
 }: FinalCTAProps) {
+  const service = normalizeServiceType(serviceType);
+  const freeServices = ["ac_installation", "ac_installation_pingtung", "ac_cleaning", "commercial_ac"];
+  const repairServices = ["ac_repair", "emergency_plumbing"];
+  const offer = service && freeServices.includes(service)
+    ? { badge: freeAssessment, title: "先傳照片與需求，免費評估再決定", note: remoteTravelNotice }
+    : service && repairServices.includes(service)
+    ? { badge: "先說明檢測費，再安排到府", title: "冷氣或水電故障？先傳照片與症狀", note: repairInspectionFee }
+    : { badge: "先確認需求，再說明費用", title: "有空調或水電問題？先告訴我們現場狀況", note: mixedFeePolicy };
+
   return (
     <section className="py-20 relative overflow-hidden bg-slate-900/40 border-t border-slate-900">
       {/* Background visual effects */}
@@ -29,13 +41,13 @@ export default function FinalCTA({
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 text-center">
         <span className="text-xs font-bold text-sky-400 uppercase tracking-widest px-3 py-1 bg-sky-950/50 rounded-full border border-sky-900/30">
-          現場免費到府場勘與估價
+          {offer.badge}
         </span>
         <h2 className="text-3xl font-extrabold text-white mt-6 tracking-tight sm:text-4xl">
-          還在煩惱空調冷氣問題？立刻聯絡我們免費場勘
+          {offer.title}
         </h2>
         <p className="text-lg text-slate-400 mt-4 leading-relaxed max-w-2xl mx-auto">
-          不論是冷氣突然漏水不冷，還是公司廠房需要規劃多聯變頻系統，焓耀技師團隊一通電話或 LINE 傳照片，立刻為您提供初步評估與精準場勘。
+          先來電或用 LINE 說明需求；到府時間依當日排程安排，以確認結果為準。 <br />{offer.note}
         </p>
 
         {/* Buttons */}
@@ -72,9 +84,9 @@ export default function FinalCTA({
 
         {/* Region notice */}
         <div className="mt-8 text-xs text-slate-500 flex flex-wrap justify-center gap-x-4 gap-y-1">
-          <span>✓ 高雄市各區快速派車</span>
+          <span>✓ 高雄地區</span>
           <span>•</span>
-          <span>✓ 屏東縣市免費場勘估價</span>
+          <span>✓ 屏東地區</span>
           <span>•</span>
           <span>✓ 透明報價同意後施工</span>
         </div>

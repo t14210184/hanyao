@@ -1,3 +1,4 @@
+import { businessRef } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -33,10 +34,7 @@ const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
   "serviceType": "商用空調工程",
-  "provider": {
-    "@type": "HVACBusiness",
-    "name": "焓耀空調工程有限公司"
-  },
+  "provider": businessRef(),
   "areaServed": [
     {
       "@type": "AdministrativeArea",

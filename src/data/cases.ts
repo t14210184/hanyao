@@ -12,7 +12,7 @@ export const casesData: CaseItem[] = [
     id: "case-commercial-vrv",
     title: "多聯變頻 VRV 空調規劃工程",
     category: "醫療與商業空間",
-    location: "高雄市 前金區",
+    location: "高雄市",
     description: "為地區骨科醫院與商業展場進行多聯變頻系統整合，優化病患就診動線與展示區的恆溫控制，解決舊大樓空間挑高與排水限制。",
     specs: ["日立變頻多聯 VRV 系統", "防菌抗敏風管工程", "智慧分區溫度控制網關"]
   },
@@ -28,16 +28,16 @@ export const casesData: CaseItem[] = [
     id: "case-retail-erv",
     title: "餐飲空間冷房與全熱空氣換氣系統",
     category: "連鎖餐飲與運動中心",
-    location: "高雄市 左營區",
-    description: "為知名連鎖早午餐店（六吋盤）與室內運動中心規劃高換氣效率空調，有效解決廚房熱源逸散與運動區空氣悶熱問題。",
+    location: "高雄市",
+    description: "為連鎖早午餐店與室內運動中心規劃高換氣效率空調，有效解決廚房熱源逸散與運動區空氣悶熱問題。",
     specs: ["大風量節能全熱交換器", "廚房排煙與補風連鎖控制", "高靜壓變頻分離式空調"]
   },
   {
     id: "case-bank-chiller",
     title: "金融機構中央空調緊急維修與汰換",
     category: "金融與辦公大樓",
-    location: "高雄市 三民區",
-    description: "第一銀行分行中央空調系統老化故障緊急檢修，在不影響營業的前提下快速排障，並提出後續機組節能汰換計畫。",
+    location: "高雄市",
+    description: "金融機構分行中央空調系統老化故障緊急檢修，在不影響營業的前提下快速排障，並提出後續機組節能汰換計畫。",
     specs: ["冰水泵浦與主機緊急排障", "水管管路水垢清洗", "運轉參數監控與能效評估"]
   }
 ];

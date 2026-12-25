@@ -1,3 +1,4 @@
+import { businessRef } from "@/lib/schema";
 import React from "react";
 import Link from "next/link";
 import { siteConfig } from "@/data/site";
@@ -61,22 +62,7 @@ export default function AcCleaningSubpageTemplate({ data }: AcCleaningSubpageTem
     "@context": "https://schema.org",
     "@type": "Service",
     "serviceType": data.serviceType,
-    "provider": {
-      "@type": "HVACBusiness",
-      "name": siteConfig.brandName,
-      "url": siteConfig.domain,
-      "telephone": `+886-${siteConfig.phone1.replace(/-/g, "")}`,
-      "areaServed": [
-        {
-          "@type": "AdministrativeArea",
-          "name": "高雄市"
-        },
-        {
-          "@type": "AdministrativeArea",
-          "name": "屏東縣"
-        }
-      ]
-    },
+    "provider": businessRef(),
     "areaServed": [
       {
         "@type": "AdministrativeArea",

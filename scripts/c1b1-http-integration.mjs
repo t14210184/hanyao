@@ -37,6 +37,10 @@ const port = 8789;
 const baseUrl = `http://127.0.0.1:${port}`;
 const origin = baseUrl;
 
+// Anchor fixture timestamps to this run so independent retention checks stay valid.
+const fixtureStart = Date.now() - 24 * 60 * 60_000;
+const atMinute = (minute) => new Date(fixtureStart + minute * 60_000).toISOString();
+
 const runWrangler = (args) => {
   const result = spawnSync(process.execPath, [wrangler, ...args], {
     cwd: runtimeDir,
@@ -77,7 +81,7 @@ const touch = ({
   gbraid = null,
   wbraid = null,
   utm = {},
-  capturedAt = "2026-08-24T00:00:00.000Z",
+  capturedAt = atMinute(0),
 } = {}) => ({
   captured_at: capturedAt,
   landing_url: `https://www.xusen.pro/?${new URLSearchParams({
@@ -101,7 +105,7 @@ const touch = ({
 const sessionPayload = (sessionId, firstTouch, lastTouch = firstTouch) => ({
   schema_version: 1,
   session_id: sessionId,
-  stored_at: "2026-08-24T00:00:00.000Z",
+  stored_at: atMinute(0),
   first_touch: firstTouch,
   last_touch: lastTouch,
 });
@@ -181,7 +185,7 @@ try {
   const fakeFirst = touch({ gclid: "FAKE" });
   const second = touch({
     gclid: "G2",
-    capturedAt: "2026-08-24T00:01:00.000Z",
+    capturedAt: atMinute(1),
   });
   assertStatus(
     await post(
@@ -292,15 +296,15 @@ try {
 
   const orderFirst = touch({
     gclid: "A",
-    capturedAt: "2026-08-24T10:00:00.000Z",
+    capturedAt: atMinute(600),
   });
   const orderSecond = touch({
     gclid: "B",
-    capturedAt: "2026-08-24T10:10:00.000Z",
+    capturedAt: atMinute(610),
   });
   const orderStale = touch({
     gclid: "C",
-    capturedAt: "2026-08-24T10:05:00.000Z",
+    capturedAt: atMinute(605),
   });
   assertStatus(
     await post(
@@ -355,7 +359,7 @@ try {
     Array.from({ length: 10 }, (_, index) => {
       const concurrentTouch = touch({
         gclid: `R${index}`,
-        capturedAt: "2026-08-24T11:00:00.000Z",
+        capturedAt: atMinute(660),
       });
       return post(
         "/api/attribution/v1/session",

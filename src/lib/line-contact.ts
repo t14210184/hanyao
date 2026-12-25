@@ -1,5 +1,7 @@
 "use client";
 
+import { lineServiceLabel } from "./service-type.ts";
+
 import { loadAttribution, type AttributionV1 } from "./attribution.ts";
 
 export const LINE_PREPARE_ENDPOINT = "/api/line/prepare";
@@ -120,12 +122,15 @@ export const buildLineOaMessageUrl = (message: string): string =>
 
 /** Generic CTA text contains only a server-issued lead token and fixed copy. */
 export const buildGenericLineMessage = (
-  leadToken: string | null | undefined
+  leadToken: string | null | undefined,
+  serviceType?: unknown,
 ): string | null => {
   if (!isLeadToken(leadToken)) return null;
 
+  const label = lineServiceLabel(serviceType);
   return [
     "您好，我想諮詢焓耀空調工程。",
+    ...(label ? ["需求：" + label] : []),
     `【詢價編號】${leadToken}`,
     "請保留編號並按送出；只加好友不會送出需求。",
     "謝謝。",
@@ -140,9 +145,10 @@ export interface LineDesktopQrHandoff {
 
 /** Build the minimal cross-device payload used by every desktop LINE intent. */
 export const buildDesktopLineQrHandoff = (
-  leadToken: string | null | undefined
+  leadToken: string | null | undefined,
+  serviceType?: unknown,
 ): LineDesktopQrHandoff | null => {
-  const message = buildGenericLineMessage(leadToken);
+  const message = buildGenericLineMessage(leadToken, serviceType);
   if (!message || !isLeadToken(leadToken)) return null;
 
   return {

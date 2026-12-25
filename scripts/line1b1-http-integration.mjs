@@ -39,6 +39,10 @@ const port = 8793;
 const baseUrl = `http://127.0.0.1:${port}`;
 const origin = baseUrl;
 
+// Anchor fixture timestamps to this run so independent retention checks stay valid.
+const fixtureStart = Date.now() - 24 * 60 * 60_000;
+const atMinute = (minute) => new Date(fixtureStart + minute * 60_000).toISOString();
+
 const runWrangler = (args) => {
   const result = spawnSync(process.execPath, [wrangler, ...args], {
     cwd: runtimeDir,
@@ -87,7 +91,7 @@ const touch = ({
   gclid = null,
   gbraid = null,
   wbraid = null,
-  capturedAt = "2026-08-25T00:00:00.000Z",
+  capturedAt = atMinute(0),
   utm = {},
 } = {}) => {
   const query = new URLSearchParams();
@@ -114,7 +118,7 @@ const touch = ({
 const sessionPayload = (sessionId, firstTouch, lastTouch = firstTouch) => ({
   schema_version: 1,
   session_id: sessionId,
-  stored_at: "2026-08-25T00:00:00.000Z",
+  stored_at: atMinute(0),
   first_touch: firstTouch,
   last_touch: lastTouch,
 });
@@ -346,11 +350,11 @@ try {
 
   const p14First = touch({
     gclid: "P14-FIRST",
-    capturedAt: "2026-08-25T14:00:00.000Z",
+    capturedAt: atMinute(840),
   });
   const p14Last = touch({
     gclid: "P14-LAST",
-    capturedAt: "2026-08-25T14:01:00.000Z",
+    capturedAt: atMinute(841),
   });
   assertStatus(
     await post("/api/line/prepare", {
@@ -375,11 +379,11 @@ try {
 
   const p15New = touch({
     gclid: "P15-NEW",
-    capturedAt: "2026-08-25T15:10:00.000Z",
+    capturedAt: atMinute(910),
   });
   const p15Stale = touch({
     gclid: "P15-STALE",
-    capturedAt: "2026-08-25T15:05:00.000Z",
+    capturedAt: atMinute(905),
   });
   assertStatus(
     await post("/api/line/prepare", {

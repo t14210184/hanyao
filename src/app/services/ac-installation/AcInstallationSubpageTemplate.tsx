@@ -1,5 +1,6 @@
 "use client";
 
+import { businessRef } from "@/lib/schema";
 import React from "react";
 import Link from "next/link";
 import { siteConfig } from "@/data/site";
@@ -66,10 +67,7 @@ export default function AcInstallationSubpageTemplate({
     "@context": "https://schema.org",
     "@type": "Service",
     serviceType: data.serviceType,
-    provider: {
-      "@type": "HVACBusiness",
-      name: `${siteConfig.brandName}有限公司`,
-    },
+    provider: businessRef(),
     areaServed: [
       {
         "@type": "AdministrativeArea",

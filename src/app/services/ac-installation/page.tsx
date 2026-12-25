@@ -1,3 +1,4 @@
+import { businessRef } from "@/lib/schema";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -98,10 +99,7 @@ const serviceSchema = {
   "@context": "https://schema.org",
   "@type": "Service",
   serviceType: "空調冷氣安裝",
-  provider: {
-    "@type": "HVACBusiness",
-    name: `${siteConfig.brandName}有限公司`,
-  },
+  provider: businessRef(),
   areaServed: [
     { "@type": "AdministrativeArea", name: "高雄市" },
     { "@type": "AdministrativeArea", name: "屏東縣" },
