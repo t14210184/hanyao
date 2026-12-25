@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { assertOaiSchema, withReviewedMatchReason, MATCH_REASON_FILE, assertWp5bMigrationFiles, assertWp5bSchema, WP5B_TABLES } from "./wp5-migration-contract.mjs";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { tmpdir } from "node:os";
@@ -19,7 +20,30 @@ assert.ok(existsSync(wranglerBin), "WRANGLER_LOCAL_BINARY_NOT_FOUND");
 const allMigrationFiles = readdirSync(migrationsDir)
   .filter((name) => /^\d{4}_.*\.sql$/.test(name))
   .sort();
-assert.equal(allMigrationFiles.at(-1), "0017_v11_multi_stage_conversion_types.sql");
+// Keep the original full 0001–0017 chain strictly intact and admit only exact reviewed WP5/WP5b migrations.
+assert.deepEqual(allMigrationFiles, withReviewedMatchReason([
+  "0001_attribution_v1.sql",
+  "0002_attribution_retention_integrity.sql",
+  "0003_line_webhook_foundation.sql",
+  "0004_google_uploader_state.sql",
+  "0005_business_conversion_identity_contract.sql",
+  "0006_p1c2_i2_canonical_integrity.sql",
+  "0007_canonical_outbox_delivery.sql",
+  "0008_attribution_abuse_rate_state.sql",
+  "0009_immutable_lead_attribution_snapshot.sql",
+  "0010_provider_transport_recovery.sql",
+  "0011_atomic_terminal_completion.sql",
+  "0012_provider_quality_evidence.sql",
+  "0013_high_intent_signal_shadow.sql",
+  "0014_enhanced_user_data_snapshot.sql",
+  "0015_v11_observability_hardening.sql",
+  "0016_v11_business_stage_ledger.sql",
+  "0017_v11_multi_stage_conversion_types.sql",
+  "0019_openai_inquiry_scaffold.sql",
+  "0020_oai_neutral_inquiry.sql",
+  "0021_oai_mock_dispatch.sql",
+], allMigrationFiles, migrationsDir));
+assertWp5bMigrationFiles(migrationsDir);
 
 function makeSandbox(label) {
   const sandboxRoot = mkdtempSync(path.join(tmpdir(), `hanyao-wp09b-${label}-`));
@@ -52,12 +76,14 @@ function runWrangler(sandbox, args, allowFailure = false) {
   const result = spawnSync(process.execPath, [wranglerBin, ...args], {
     cwd: sandbox.root,
     encoding: "utf8",
+    timeout: 45000,
     env: {
       ...process.env,
       NO_D1_WARNING: "true",
       WRANGLER_SEND_METRICS: "false",
     },
   });
+  if (result.error || result.signal || result.status === null) throw new Error("WRANGLER_RUNTIME_UNVERIFIED: "+(result.error?.message??result.signal));
   if (!allowFailure && result.status !== 0) {
     throw new Error([
       `WRANGLER_FAILED: ${args.join(" ")}`,
@@ -559,10 +585,21 @@ function runPositive() {
     assert.deepEqual(typeCounts, { verified: 1, qualified: 1, won: 1, qualified_outbox: 1, won_outbox: 1 });
     const applied = migrationNames(sandbox);
     assert.ok(applied.some((name) => name.includes("0017_v11_multi_stage_conversion_types")), "0017 not recorded by Wrangler D1 local migrations");
+    assert.ok(applied.some((name) => name.includes("0019_openai_inquiry_scaffold")), "0019 not recorded by Wrangler D1 local migrations");
+    for (const table of ["oai_measurement_consent", "oai_click_refs", "oai_inquiry_outbox", ...WP5B_TABLES]) {
+      assert.equal(firstRow(sandbox, "SELECT count(*) AS n FROM "+table+";")?.n, 0, "WP5 must introduce empty hold-only tables");
+    }
 
+    assertOaiSchema(sql=>resultRows(sandbox, sql));
+    assertWp5bSchema(sql=>resultRows(sandbox,sql));
+    for(const name of ["0020_oai_neutral_inquiry.sql","0021_oai_mock_dispatch.sql"]) assert.ok(applied.includes(name));
+    if (allMigrationFiles.includes(MATCH_REASON_FILE)) {
+      assert.ok(applied.includes(MATCH_REASON_FILE));
+      assert.equal(firstRow(sandbox, "SELECT match_reason FROM line_events WHERE line_event_id='line-event-wp09b';")?.match_reason, "MATCHED_ADS");
+    }
     return {
       inventory,
-      migrationReplay: "0001->0017",
+      migrationReplay: allMigrationFiles.map(name=>name.slice(0,4)).join("->"),
       legacyIndexCount: preIndexNames.length,
       preservedTableCount: Object.keys(preTableCounts).length,
       typeCounts,
@@ -583,6 +620,7 @@ function runFailureRehearsal() {
     writeFileSync(path.join(sandbox.migrations, "0017_v11_multi_stage_conversion_types.sql"), brokenMigration);
     const failed = applyMigrations(sandbox, true);
     assert.notEqual(failed.status, 0, "intentional SQL failure unexpectedly succeeded");
+    assert.match(failed.stdout+failed.stderr,/wp09b_intentional_sql_failure/,"unrelated runtime error cannot prove rollback");
     const after = captureCanonicalState(sandbox);
     assert.deepEqual(after, before, "failed migration changed populated source state");
     assert.equal(tableColumns(sandbox, "business_conversions").includes("stage_event_id"), false);
@@ -593,6 +631,37 @@ function runFailureRehearsal() {
   } finally {
     rmSync(sandbox.root, { recursive: true, force: true });
   }
+}
+
+function runAdditiveFailureRehearsal(target, prefixEnd, verifyAbsent) {
+  const sandbox = makeSandbox("failure-"+target.slice(0,4));
+  try {
+    copyMigrations(sandbox, allMigrationFiles.filter(name => Number(name.slice(0,4)) <= prefixEnd));
+    applyMigrations(sandbox);
+    seedFixture(sandbox);
+    const before = captureCanonicalState(sandbox);
+    const beforeLedger = migrationNames(sandbox);
+    const beforeCatalog = catalog(sandbox);
+    // Keep the target's actual filename; do not mislabel 0018 SQL as 0017.
+    const broken = readFileSync(path.join(migrationsDir,target),"utf8")+"\nSELECT * FROM wp09b_intentional_sql_failure;\n";
+    writeFileSync(path.join(sandbox.migrations,target),broken);
+    const failed=applyMigrations(sandbox,true);
+    assert.notEqual(failed.status,0,"intentional SQL failure unexpectedly succeeded");
+    assert.match(failed.stdout+failed.stderr,/wp09b_intentional_sql_failure/,"unrelated runtime error cannot prove rollback");
+    assert.deepEqual(migrationNames(sandbox), beforeLedger);
+    assert.deepEqual(captureCanonicalState(sandbox),before);
+    assert.deepEqual(catalog(sandbox),beforeCatalog);
+    assert.deepEqual(resultRows(sandbox,"PRAGMA foreign_key_check;"),[]);
+    verifyAbsent(sandbox);
+    // Prove the failed migration can be applied once as authentic, not replayed.
+    copyMigrations(sandbox,[target]);
+    applyMigrations(sandbox);
+    assert.equal(migrationNames(sandbox).filter(name=>name===target).length,1);
+    assert.deepEqual(resultRows(sandbox,"PRAGMA foreign_key_check;"),[]);
+    if(target.startsWith("0018")) assert.equal(firstRow(sandbox,"SELECT match_reason FROM line_events WHERE line_event_id='line-event-wp09b';")?.match_reason,"MATCHED_ADS");
+    else assertOaiSchema(sql=>resultRows(sandbox,sql));
+    return {target,exitCode:failed.status,sourceStateRecoverable:true,noFalseSuccessRecord:true,authenticForwardRetry:true};
+  } finally { rmSync(sandbox.root,{recursive:true,force:true}); }
 }
 
 function runStaticGuard() {
@@ -610,13 +679,16 @@ function runStaticGuard() {
 
 const positive = runPositive();
 const failure = runFailureRehearsal();
+const additiveFailures = [];
+if(allMigrationFiles.includes(MATCH_REASON_FILE)) additiveFailures.push(runAdditiveFailureRehearsal(MATCH_REASON_FILE,17,s=>assert.ok(!tableColumns(s,"line_events").includes("match_reason"))));
+additiveFailures.push(runAdditiveFailureRehearsal("0019_openai_inquiry_scaffold.sql",18,s=>assert.equal(firstRow(s,"SELECT count(*) AS n FROM sqlite_master WHERE type='table' AND name IN ('oai_measurement_consent','oai_click_refs','oai_inquiry_outbox');")?.n,0)));
 const staticGuard = runStaticGuard();
 
 console.log(JSON.stringify({
   result: "V11_WP09B_D1_NATIVE_MIGRATION_SAFETY_PASS",
   wrangler: wranglerPackage.version,
   tests: {
-    T147: "PASS_D1_LOCAL_0001_TO_0017",
+    T147: "PASS_D1_LOCAL_EXACT_REVIEWED_CHAIN",
     T148: "PASS_POPULATED_FK_GRAPH",
     T149: "PASS_CANONICAL_IDS_TRANSACTION_DESTINATION_PRESERVED",
     T150: "PASS_PROVIDER_ATTEMPT_LEASE_PRESERVED",
@@ -634,5 +706,6 @@ console.log(JSON.stringify({
     triggerCount: positive.inventory.triggers.length,
   },
   failure,
+  additiveFailures,
   staticGuard,
 }));

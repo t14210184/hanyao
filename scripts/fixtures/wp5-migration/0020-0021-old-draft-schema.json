@@ -1,0 +1,668 @@
+[
+  {
+    "table": "oai_neutral_bindings",
+    "sql": "CREATE TABLE oai_neutral_bindings(\n inquiry_uuid TEXT PRIMARY KEY NOT NULL REFERENCES oai_measurement_consent(inquiry_uuid),\n hy_token_sha256 TEXT NOT NULL UNIQUE CHECK(length(hy_token_sha256)=64 AND hy_token_sha256 NOT GLOB '*[^0-9a-f]*'),\n grant_receipt_sha256 TEXT NOT NULL CHECK(length(grant_receipt_sha256)=64 AND grant_receipt_sha256 NOT GLOB '*[^0-9a-f]*'), authority_receipt_sha256 TEXT NOT NULL UNIQUE CHECK(length(authority_receipt_sha256)=64 AND authority_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),\n capture_kind TEXT NOT NULL CHECK(capture_kind='FIRST_PARTY_OBSERVED'),\n oppref TEXT CHECK(oppref IS NULL OR (length(oppref) BETWEEN 1 AND 2048 AND length(trim(oppref))>0 AND instr(oppref,char(0))=0)),\n captured_at_ms INTEGER NOT NULL CHECK(typeof(captured_at_ms)='integer' AND captured_at_ms>=0), expires_at_ms INTEGER NOT NULL CHECK(typeof(expires_at_ms)='integer' AND expires_at_ms=captured_at_ms+2592000000)\n)",
+    "columns": [
+      {
+        "cid": 0,
+        "name": "inquiry_uuid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "hy_token_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "grant_receipt_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "authority_receipt_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "capture_kind",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "oppref",
+        "type": "TEXT",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "captured_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 7,
+        "name": "expires_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "foreignKeys": [
+      {
+        "id": 0,
+        "seq": 0,
+        "table": "oai_measurement_consent",
+        "from": "inquiry_uuid",
+        "to": "inquiry_uuid",
+        "on_update": "NO ACTION",
+        "on_delete": "NO ACTION",
+        "match": "NONE"
+      }
+    ],
+    "indices": [
+      {
+        "name": "sqlite_autoindex_oai_neutral_bindings_1",
+        "unique": 1,
+        "origin": "pk",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 0,
+            "name": "inquiry_uuid"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_neutral_bindings_2",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 1,
+            "name": "hy_token_sha256"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_neutral_bindings_3",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 3,
+            "name": "authority_receipt_sha256"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "table": "oai_line_claims",
+    "sql": "CREATE TABLE oai_line_claims(\n inquiry_uuid TEXT PRIMARY KEY NOT NULL REFERENCES oai_neutral_bindings(inquiry_uuid),\n claimant_hmac TEXT NOT NULL CHECK(length(claimant_hmac)=64 AND claimant_hmac NOT GLOB '*[^0-9a-f]*'),kid TEXT NOT NULL CHECK(length(kid) BETWEEN 1 AND 64 AND length(trim(kid))>0 AND instr(kid,char(0))=0),\n webhook_event_sha256 TEXT NOT NULL UNIQUE CHECK(length(webhook_event_sha256)=64 AND webhook_event_sha256 NOT GLOB '*[^0-9a-f]*'),message_sha256 TEXT NOT NULL UNIQUE CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),\n event_at_ms INTEGER NOT NULL CHECK(typeof(event_at_ms)='integer' AND event_at_ms>=0),state TEXT NOT NULL CHECK(state IN ('HELD','CONFLICT','UNSENT')),\n attestation_sha256 TEXT NOT NULL CHECK(length(attestation_sha256)=64 AND attestation_sha256 NOT GLOB '*[^0-9a-f]*'),\n issuer_kid TEXT NOT NULL CHECK(length(issuer_kid) BETWEEN 1 AND 64 AND issuer_kid NOT GLOB '*[^A-Za-z0-9._:-]*')\n)",
+    "columns": [
+      {
+        "cid": 0,
+        "name": "inquiry_uuid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "claimant_hmac",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "kid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "webhook_event_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "message_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "event_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "state",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 7,
+        "name": "attestation_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 8,
+        "name": "issuer_kid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "foreignKeys": [
+      {
+        "id": 0,
+        "seq": 0,
+        "table": "oai_neutral_bindings",
+        "from": "inquiry_uuid",
+        "to": "inquiry_uuid",
+        "on_update": "NO ACTION",
+        "on_delete": "NO ACTION",
+        "match": "NONE"
+      }
+    ],
+    "indices": [
+      {
+        "name": "sqlite_autoindex_oai_line_claims_1",
+        "unique": 1,
+        "origin": "pk",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 0,
+            "name": "inquiry_uuid"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_line_claims_2",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 3,
+            "name": "webhook_event_sha256"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_line_claims_3",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 4,
+            "name": "message_sha256"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "table": "oai_line_replay",
+    "sql": "CREATE TABLE oai_line_replay(\n webhook_event_sha256 TEXT PRIMARY KEY NOT NULL CHECK(length(webhook_event_sha256)=64 AND webhook_event_sha256 NOT GLOB '*[^0-9a-f]*'),message_sha256 TEXT NOT NULL CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),\n event_kind TEXT NOT NULL CHECK(event_kind IN ('message','unsend')),attestation_sha256 TEXT NOT NULL CHECK(length(attestation_sha256)=64 AND attestation_sha256 NOT GLOB '*[^0-9a-f]*'),\n issuer_kid TEXT NOT NULL CHECK(length(issuer_kid) BETWEEN 1 AND 64 AND issuer_kid NOT GLOB '*[^A-Za-z0-9._:-]*')\n)",
+    "columns": [
+      {
+        "cid": 0,
+        "name": "webhook_event_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "message_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "event_kind",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "attestation_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "issuer_kid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "foreignKeys": [],
+    "indices": [
+      {
+        "name": "sqlite_autoindex_oai_line_replay_1",
+        "unique": 1,
+        "origin": "pk",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 0,
+            "name": "webhook_event_sha256"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "table": "oai_line_unsend",
+    "sql": "CREATE TABLE oai_line_unsend(\n message_sha256 TEXT PRIMARY KEY NOT NULL CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),received_at_ms INTEGER NOT NULL CHECK(typeof(received_at_ms)='integer' AND received_at_ms>=0)\n)",
+    "columns": [
+      {
+        "cid": 0,
+        "name": "message_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "received_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "foreignKeys": [],
+    "indices": [
+      {
+        "name": "sqlite_autoindex_oai_line_unsend_1",
+        "unique": 1,
+        "origin": "pk",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 0,
+            "name": "message_sha256"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "table": "oai_qualification_receipts",
+    "sql": "CREATE TABLE oai_qualification_receipts(\n inquiry_uuid TEXT PRIMARY KEY NOT NULL REFERENCES oai_line_claims(inquiry_uuid),\n receipt_sha256 TEXT NOT NULL UNIQUE CHECK(length(receipt_sha256)=64 AND receipt_sha256 NOT GLOB '*[^0-9a-f]*'),principal_sha256 TEXT NOT NULL CHECK(length(principal_sha256)=64 AND principal_sha256 NOT GLOB '*[^0-9a-f]*'),\n authority_receipt_sha256 TEXT NOT NULL UNIQUE CHECK(length(authority_receipt_sha256)=64 AND authority_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),hy_token_sha256 TEXT NOT NULL CHECK(length(hy_token_sha256)=64 AND hy_token_sha256 NOT GLOB '*[^0-9a-f]*'),\n grant_receipt_sha256 TEXT NOT NULL CHECK(length(grant_receipt_sha256)=64 AND grant_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),webhook_event_sha256 TEXT NOT NULL CHECK(length(webhook_event_sha256)=64 AND webhook_event_sha256 NOT GLOB '*[^0-9a-f]*'),message_sha256 TEXT NOT NULL CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),\n claimant_hmac TEXT NOT NULL CHECK(length(claimant_hmac)=64 AND claimant_hmac NOT GLOB '*[^0-9a-f]*'),kid TEXT NOT NULL CHECK(length(kid) BETWEEN 1 AND 64 AND length(trim(kid))>0 AND instr(kid,char(0))=0),qualified_at_ms INTEGER NOT NULL CHECK(typeof(qualified_at_ms)='integer' AND qualified_at_ms>=0),\n issuer_kid TEXT NOT NULL CHECK(length(issuer_kid) BETWEEN 1 AND 64 AND issuer_kid NOT GLOB '*[^A-Za-z0-9._:-]*'),\n attestation_sha256 TEXT NOT NULL CHECK(length(attestation_sha256)=64 AND attestation_sha256 NOT GLOB '*[^0-9a-f]*')\n)",
+    "columns": [
+      {
+        "cid": 0,
+        "name": "inquiry_uuid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "receipt_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "principal_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "authority_receipt_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "hy_token_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "grant_receipt_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "webhook_event_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 7,
+        "name": "message_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 8,
+        "name": "claimant_hmac",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 9,
+        "name": "kid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 10,
+        "name": "qualified_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 11,
+        "name": "issuer_kid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 12,
+        "name": "attestation_sha256",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "foreignKeys": [
+      {
+        "id": 0,
+        "seq": 0,
+        "table": "oai_line_claims",
+        "from": "inquiry_uuid",
+        "to": "inquiry_uuid",
+        "on_update": "NO ACTION",
+        "on_delete": "NO ACTION",
+        "match": "NONE"
+      }
+    ],
+    "indices": [
+      {
+        "name": "sqlite_autoindex_oai_qualification_receipts_1",
+        "unique": 1,
+        "origin": "pk",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 0,
+            "name": "inquiry_uuid"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_qualification_receipts_2",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 1,
+            "name": "receipt_sha256"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_qualification_receipts_3",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 3,
+            "name": "authority_receipt_sha256"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "table": "oai_mock_dispatch_attempts",
+    "sql": "CREATE TABLE oai_mock_dispatch_attempts (\n    inquiry_uuid TEXT NOT NULL REFERENCES oai_measurement_consent(inquiry_uuid),\n    version INTEGER NOT NULL CHECK(typeof(version)='integer' AND version >= 1 AND version < 1000000),\n    event_id TEXT NOT NULL CHECK(event_id = inquiry_uuid),\n    lease_token TEXT NOT NULL UNIQUE CHECK(length(lease_token)=64 AND lease_token NOT GLOB '*[^0-9a-f]*'),\n    claimed_at_ms INTEGER NOT NULL CHECK(typeof(claimed_at_ms)='integer' AND claimed_at_ms >= 0),\n    lease_until_ms INTEGER NOT NULL CHECK(typeof(lease_until_ms)='integer' AND lease_until_ms = claimed_at_ms + 30000),\n    committed_at_ms INTEGER CHECK(committed_at_ms IS NULL OR (typeof(committed_at_ms)='integer' AND committed_at_ms >= claimed_at_ms)),\n    completed_at_ms INTEGER CHECK(completed_at_ms IS NULL OR (typeof(completed_at_ms)='integer' AND completed_at_ms >= claimed_at_ms)),\n    mock_http_status INTEGER CHECK(mock_http_status IS NULL OR (typeof(mock_http_status)='integer' AND mock_http_status BETWEEN 100 AND 599)),\n    state TEXT NOT NULL CHECK(state IN (\n      'LEASED','MOCK_IN_FLIGHT','LEASE_EXPIRED','CANCELLED_BEFORE_COMMIT',\n      'CANCELLED_BEFORE_TRANSPORT','MOCK_HTTP_OK_UNCONFIRMED','MOCK_RETRYABLE',\n      'MOCK_PROVIDER_REJECTED','OUTCOME_UNKNOWN','CANCELLED_OUTCOME_UNKNOWN'\n    )),\n    CHECK((state IN ('LEASED','MOCK_IN_FLIGHT','LEASE_EXPIRED','CANCELLED_BEFORE_COMMIT','CANCELLED_BEFORE_TRANSPORT','OUTCOME_UNKNOWN') AND mock_http_status IS NULL)\n       OR (state='MOCK_HTTP_OK_UNCONFIRMED' AND mock_http_status IS NOT NULL AND mock_http_status BETWEEN 200 AND 299)\n       OR (state='MOCK_RETRYABLE' AND mock_http_status IS NOT NULL AND (mock_http_status=429 OR mock_http_status>=500))\n       OR (state='MOCK_PROVIDER_REJECTED' AND mock_http_status IS NOT NULL AND mock_http_status<500 AND mock_http_status<>429 AND mock_http_status NOT BETWEEN 200 AND 299)\n       OR state='CANCELLED_OUTCOME_UNKNOWN'),\n    PRIMARY KEY (inquiry_uuid, version),\n    CHECK(committed_at_ms IS NULL OR committed_at_ms < lease_until_ms),\n    CHECK(completed_at_ms IS NULL OR committed_at_ms IS NULL OR completed_at_ms >= committed_at_ms),\n    CHECK((state='LEASED' AND committed_at_ms IS NULL AND completed_at_ms IS NULL AND mock_http_status IS NULL)\n       OR (state='MOCK_IN_FLIGHT' AND committed_at_ms IS NOT NULL AND completed_at_ms IS NULL AND mock_http_status IS NULL)\n       OR (state IN ('LEASE_EXPIRED','CANCELLED_BEFORE_COMMIT') AND committed_at_ms IS NULL AND completed_at_ms IS NOT NULL AND mock_http_status IS NULL)\n       OR (state IN ('CANCELLED_BEFORE_TRANSPORT','MOCK_HTTP_OK_UNCONFIRMED','MOCK_RETRYABLE','MOCK_PROVIDER_REJECTED','OUTCOME_UNKNOWN','CANCELLED_OUTCOME_UNKNOWN')\n           AND committed_at_ms IS NOT NULL AND completed_at_ms IS NOT NULL))\n)",
+    "columns": [
+      {
+        "cid": 0,
+        "name": "inquiry_uuid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 1
+      },
+      {
+        "cid": 1,
+        "name": "version",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 2
+      },
+      {
+        "cid": 2,
+        "name": "event_id",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 3,
+        "name": "lease_token",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 4,
+        "name": "claimed_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "lease_until_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "committed_at_ms",
+        "type": "INTEGER",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 7,
+        "name": "completed_at_ms",
+        "type": "INTEGER",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 8,
+        "name": "mock_http_status",
+        "type": "INTEGER",
+        "notnull": 0,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 9,
+        "name": "state",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      }
+    ],
+    "foreignKeys": [
+      {
+        "id": 0,
+        "seq": 0,
+        "table": "oai_measurement_consent",
+        "from": "inquiry_uuid",
+        "to": "inquiry_uuid",
+        "on_update": "NO ACTION",
+        "on_delete": "NO ACTION",
+        "match": "NONE"
+      }
+    ],
+    "indices": [
+      {
+        "name": "oai_mock_dispatch_state_lease",
+        "unique": 0,
+        "origin": "c",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 9,
+            "name": "state"
+          },
+          {
+            "seqno": 1,
+            "cid": 5,
+            "name": "lease_until_ms"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_mock_dispatch_attempts_1",
+        "unique": 1,
+        "origin": "u",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 3,
+            "name": "lease_token"
+          }
+        ]
+      },
+      {
+        "name": "sqlite_autoindex_oai_mock_dispatch_attempts_2",
+        "unique": 1,
+        "origin": "pk",
+        "partial": 0,
+        "columns": [
+          {
+            "seqno": 0,
+            "cid": 0,
+            "name": "inquiry_uuid"
+          },
+          {
+            "seqno": 1,
+            "cid": 1,
+            "name": "version"
+          }
+        ]
+      }
+    ]
+  }
+]
