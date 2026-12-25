@@ -219,7 +219,7 @@ export default function AcCleaningServiceClient() {
             </CTAButton>
           </div>
           <p className="mt-3 text-xs text-slate-500">
-            建議先準備：機型銘牌照片・清洗台數・所在地區；送出後再依現場條件確認清洗方式與排程。
+            建議先準備：機型銘牌照片・清洗台數・所在地區；請在 LINE 傳送需求，再依實際回覆及現場條件確認清洗方式與排程。
           </p>
 
           {/* Trust Points */}

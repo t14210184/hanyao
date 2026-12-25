@@ -37,6 +37,35 @@ for (const safe of [
   "不承諾夜間、週末或假日施工。沒有 24 小時或夜間到府服務。非營業時間可先用 LINE 留下地址。",
   "方便聯絡時間為平日晚上。",
 ]) assert.equal(hasUnsupportedAfterHours(safe), false, "positive fixture: "+safe);
+// A form prepares a LINE message; it does not send a lead to the company.
+const contactDeliveryText = "填寫後會整理成 LINE 訊息，請在 LINE 按『傳送』，需求才會送達。";
+const contactHeroBoundary = "歡迎透過 LINE 或電話提出需求；安排以實際回覆及排程為準。";
+const ambiguousDeliveryPromises = [
+  /(?:我們)?收到後會主動與您聯繫/u,
+  /技師團隊將儘速與您對接/u,
+  /(?:填寫|填完|填妥|提交|送出)(?:完|後|之後)?(?:表單|資料|需求)?(?:後|之後)?[^。！？；?]{0,34}(?:指派|將|會)[^。！？；?]{0,24}(?:技師|工程師|客服)[^。！？；?]{0,24}(?:聯繫|聯絡|對接)/u,
+  /預約到府場勘或施作[，,]將由客服與您聯繫/u,
+  /機型銘牌照片[^。！？；?]{0,45}；送出後再依現場條件確認清洗方式與排程/u,
+];
+function hasAmbiguousDelivery(text) {
+  return ambiguousDeliveryPromises.some(pattern => pattern.test(text));
+}
+for (const bad of [
+  "請填寫您的基本資訊與需求項目，我們收到後會主動與您聯繫。",
+  "歡迎填寫表單或直接與我們聯絡，技師團隊將儘速與您對接。",
+  "填寫表單後將指派技師以電話聯繫您。",
+  "預約到府場勘或施作，將由客服與您聯繫並依實際派工狀況規劃排定。",
+  "建議先準備：機型銘牌照片・清洗台數・所在地區；送出後再依現場條件確認清洗方式與排程。",
+]) assert.ok(hasAmbiguousDelivery(bad), "negative delivery fixture: " + bad);
+for (const safe of [
+  contactDeliveryText,
+  contactHeroBoundary,
+  "公司收到訊息後才能和您確認安排。",
+  "約定時間指派技師到府。確認空間大小、配管路線。",
+  "先 LINE 傳送照片，客服回覆後確認時段。",
+  "請先將需求透過 LINE 傳送或電話告知客服，到府場勘或施作依實際確認及派工狀況規劃排定。",
+  "表單送出後如何聯繫？",
+]) assert.equal(hasAmbiguousDelivery(safe), false, "positive delivery fixture: " + safe);
 for (const link of links) {
   const url = new URL(link);
   assert.equal(url.origin, base, link);
@@ -80,6 +109,21 @@ for (const link of links) {
     .flatMap(node=>Array.isArray(node.mainEntity)?node.mainEntity:[])
     .map(q=>q.acceptedAnswer?.text ?? "");
   assert.equal(hasUnsupportedAfterHours([bodyText, metadata].join("。")), false, link+" unauthorized after-hours promise");
+  assert.equal(hasAmbiguousDelivery(bodyText), false, link + " ambiguous form delivery promise in rendered body");
+  assert.equal(hasAmbiguousDelivery(metadata), false, link + " ambiguous form delivery promise in metadata");
+  for (const answer of structuredAnswers) assert.equal(hasAmbiguousDelivery(answer), false, link + " ambiguous structured delivery promise");
+  if (url.pathname === "/contact/") {
+    assert.ok(bodyText.includes(contactDeliveryText), link + " explicit LINE send boundary required");
+    assert.ok(bodyText.includes(contactHeroBoundary), link + " real response/scheduling boundary required");
+  }
+  if (url.pathname === "/areas/pingtung/") {
+    const matching = structuredAnswers.filter(a=>a.includes("請先將需求透過 LINE 傳送或電話告知客服"));
+    assert.equal(matching.length, 1, "Pingtung FAQ confirmation boundary");
+    assert.ok(bodyText.includes(textOnly(matching[0])), "Pingtung body/schema delivery wording must agree");
+  }
+  if (url.pathname === "/services/ac-cleaning/") {
+    assert.ok(bodyText.includes("請在 LINE 傳送需求，再依實際回覆及現場條件確認清洗方式與排程。"), "Cleaning explicit LINE send boundary required");
+  }
   for (const answer of structuredAnswers) assert.equal(hasUnsupportedAfterHours(answer),false,link+" unauthorized structured promise");
   if (["/lp/commercial-ac/","/services/ac-cleaning/","/services/ac-cleaning/kaohsiung-pingtung/"].includes(url.pathname)) {
     assert.ok(bodyText.includes(approvedNightSentence), link+" approved scheduling boundary missing");

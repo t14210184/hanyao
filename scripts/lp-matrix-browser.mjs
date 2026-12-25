@@ -139,7 +139,17 @@ try {
       await f.page.type(fields + '[name="name"]', sample[0]);
       await f.page.type(fields + '[name="phone"]', sample[1]);
       await f.page.type(fields + '[name="message"]', sample[2]);
-      await (await visible(f.page, fields + '[type="submit"]')).click();
+      // Puppeteer may consider an intersecting element visible even when a fixed
+      // mobile overlay receives the pointer. Make the intended real tap provable;
+      // never use DOM click() to bypass hit testing or relax the event assertion.
+      const submit = await visible(f.page, fields + '[type="submit"]');
+      await submit.evaluate(button => button.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
+      const hit = await submit.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        return !button.disabled && button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      });
+      assert.equal(hit, true, "form submit center must be an actual pointer hit target");
+      await submit.click();
       await wait(() => f.event.find((e) => e.event === "line_contact_attempt" && e.contact_method === "form_copy_open_line" && e.service_type === norm));
       if (width === 1280) {
         const qr = await visible(f.page, "[data-line-qr-value]");
@@ -150,6 +160,64 @@ try {
       }
       noLeaks(f);
       console.log("PASS", width, uri);
+    } finally { await f.context.close(); }
+  }
+  // The contact route is not one of the eight service/LP routes. Exercise its
+  // actual ContactForm DOM with a valid synthetic choice and a real pointer.
+  // All requests are intercepted in setup(); LINE is never contacted.
+  for (const width of [390, 1280]) {
+    const f = await setup(width);
+    try {
+      await go(f, "/contact/");
+      const copy = await f.page.evaluate(() => document.body.innerText);
+      assert.ok(copy.includes("填寫後會整理成 LINE 訊息，請在 LINE 按『傳送』，需求才會送達。"));
+      assert.ok(copy.includes("歡迎透過 LINE 或電話提出需求；安排以實際回覆及排程為準。"));
+      assert.doesNotMatch(copy, /我們收到後會主動與您聯繫|技師團隊將儘速與您對接/u);
+      assert.equal(await f.page.$eval('main form select[name="service"]', el => el.value), "");
+      assert.equal(f.routes.prepare.length, 0, "viewing contact must not create a prepared inquiry");
+      assert.equal(f.routes.line.length, 0, "viewing contact must not attempt LINE");
+      const fields = "main form ";
+      await f.page.type(fields + '[name="name"]', sample[0]);
+      await f.page.type(fields + '[name="phone"]', sample[1]);
+      assert.deepEqual(await f.page.select(fields + '[name="service"]', "ac-repair"), ["ac-repair"]);
+      await f.page.type(fields + '[name="message"]', sample[2]);
+      assert.equal(await f.page.$eval("main form", form => form.checkValidity()), true);
+      assert.equal(f.routes.prepare.length, 0, "filling must not create a prepared inquiry");
+      assert.equal(f.routes.line.length, 0, "filling must not attempt LINE");
+      const submit = await visible(f.page, fields + '[type="submit"]');
+      await submit.evaluate(button => button.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
+      const hit = await submit.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        return !button.disabled && button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      });
+      assert.equal(hit, true, "contact submit must receive the real pointer");
+      await submit.click();
+      const attempt = await wait(() => f.event.find(e => e.event === "line_contact_attempt" && e.contact_method === "form_copy_open_line" && e.service_type === "ac_repair"));
+      assert.equal(attempt.prepare_status, "success");
+      assert.equal(f.routes.prepare.length, 1, "one anonymous preparation, not a sent inquiry");
+      if (width === 1280) {
+        assert.equal(attempt.handoff_type, "desktop_qr");
+        const qr = await visible(f.page, "[data-line-qr-value]");
+        const value = await qr.evaluate(el => el.getAttribute("data-line-qr-value"));
+        assert.ok(value.startsWith(prefix));
+        const message = decodeURIComponent(value.slice(prefix.length));
+        assert.equal(message.split(token).length, 2);
+        assert.ok(message.includes("冷氣維修"));
+        for (const item of sample) assert.ok(!message.includes(item), "desktop QR must contain no synthetic contact fields");
+        const preparedCopy = await f.page.evaluate(() => document.body.innerText);
+        assert.ok(preparedCopy.includes("請確認後按送出") || preparedCopy.includes("請確認訊息內容後按「送出」"));
+        assert.equal(f.routes.line.length, 0, "opening a QR is not an external LINE request");
+      } else {
+        assert.equal(attempt.handoff_type, "oa_message");
+        const lineUrl = await wait(() => f.routes.line.find(url => url.startsWith(prefix)));
+        const message = decodeURIComponent(lineUrl.slice(prefix.length));
+        assert.equal(message.split(token).length, 2);
+        for (const item of sample) assert.ok(message.includes(item), "synthetic local mobile handoff text");
+        assert.equal(f.routes.line.length, 1, "one intercepted handoff, never a real sent message");
+      }
+      noLeaks(f);
+      assert.ok(!f.event.some(e => /^(?:conversion|purchase|lead_created|generate_lead|form_submit_success)$/u.test(String(e.event))), "no fabricated success conversion");
+      console.log("PASS contact form", width, "explicit copy / anonymous prepare / mocked LINE or private QR / no real delivery");
     } finally { await f.context.close(); }
   }
   for (const action of [429, 500, "timeout"]) {
@@ -169,5 +237,5 @@ try {
       assert.equal(f.routes.tags.length, tags);
     } finally { await f.context.close(); }
   }
-  console.log("PASS: isolated 8 paths × 2 viewports, 3 fallback modes, host/JS GTM checks");
+  console.log("PASS: isolated 8 paths × 2 viewports, contact form × 2 viewports, 3 fallback modes, host/JS GTM checks");
 } finally { await browser.close(); }

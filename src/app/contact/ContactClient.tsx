@@ -23,7 +23,7 @@ export default function ContactClient() {
             預約估價、檢修與保養服務
           </h1>
           <p className="text-sm sm:text-base text-slate-400 mt-4 leading-relaxed max-w-2xl mx-auto">
-            提供高雄與屏東全區到府服務。無論是空調冷氣安裝清洗，或是商用大系統規劃，歡迎填寫表單或直接與我們聯絡，技師團隊將儘速與您對接。
+            提供高雄與屏東全區到府服務。無論是空調冷氣安裝清洗，或是商用大系統規劃，歡迎透過 LINE 或電話提出需求；安排以實際回覆及排程為準。
           </p>
         </div>
       </section>
@@ -37,7 +37,7 @@ export default function ContactClient() {
             <div className="lg:col-span-7">
               <div className="mb-6">
                 <h2 className="text-xl font-bold text-white mb-2">線上快速預約表單</h2>
-                <p className="text-xs text-slate-400">請填寫您的基本資訊與需求項目，我們收到後會主動與您聯繫。</p>
+                <p className="text-xs text-slate-400">填寫後會整理成 LINE 訊息，請在 LINE 按『傳送』，需求才會送達。</p>
               </div>
               <ContactForm />
             </div>
