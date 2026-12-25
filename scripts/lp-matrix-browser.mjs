@@ -27,7 +27,7 @@ async function setup(width, { js = true, action = 200, origin = base } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   const event = [];
-  const routes = { line: [], tags: [], prepare: [], unexpected: [] };
+  const routes = { line: [], lineRequests: [], tags: [], prepare: [], unexpected: [] };
   await page.setJavaScriptEnabled(js);
   await page.setViewport({ width, height: 900, isMobile: width < 600, hasTouch: width < 600 });
   if (width < 600) await page.setUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1");
@@ -55,6 +55,15 @@ async function setup(width, { js = true, action = 200, origin = base } = {}) {
       }
       if (url.hostname === "line.me") {
         routes.line.push(url.href);
+        const detail = {
+          url: url.href, pathname: url.pathname, hasQuery: !!url.search,
+          method: req.method(), resourceType: req.resourceType(),
+          navigation: req.isNavigationRequest(), mainFrame: req.frame() === page.mainFrame(),
+        };
+        routes.lineRequests.push(detail);
+        // A browser may fetch an icon after the intercepted document loads.
+        // Fully intercept it too, never mistake it for a second inquiry/navigation.
+        if (isExactLineFavicon(detail)) return await req.respond({ status: 204, body: "" });
         return await req.respond({ status: 200, contentType: "text/html", body: "<p>Isolated LINE handoff, never sent</p>" });
       }
       if (url.origin !== origin) {
@@ -92,6 +101,44 @@ const wait = async (fn) => {
 };
 const dataEvent = (events, kind, service) => events.find((candidate) => candidate.event === kind && candidate.service_type === service);
 const prefix = "https://line.me/R/oaMessage/%40451vpomq/?";
+function isLineMainDocument(request) {
+  return request.navigation === true && request.mainFrame === true
+    && request.resourceType === "document" && request.method === "GET";
+}
+function isExactLineFavicon(request) {
+  return request.navigation === false && request.method === "GET"
+    && request.url === "https://line.me/favicon.ico" && request.pathname === "/favicon.ico"
+    && request.hasQuery === false && ["image", "other"].includes(request.resourceType);
+}
+function lineResourceReceipt(requests) {
+  return requests.map(({ pathname, hasQuery, method, resourceType, navigation, mainFrame }) =>
+    ({ pathname, hasQuery, method, resourceType, navigation, mainFrame }));
+}
+function assertOneLineHandoff(requests, intendedUrl) {
+  const documents = requests.filter(isLineMainDocument);
+  const other = requests.filter(request => !isLineMainDocument(request));
+  assert.deepEqual(documents.map(request => request.url), [intendedUrl],
+    "exactly one intercepted main-frame LINE document handoff, never a real sent message");
+  assert.ok(other.length <= 1 && other.every(isExactLineFavicon),
+    "only one optional exact non-navigation browser favicon may accompany the handoff: "
+      + JSON.stringify(lineResourceReceipt(other)));
+}
+// The prior host-only counter could not distinguish a true navigation from a
+// browser's automatic icon fetch. Exercise both accept cases and fail closed
+// on a duplicate real navigation, iframe navigation, and other LINE resource.
+{
+  const intendedUrl = prefix + "ANONYMOUS_FIXTURE";
+  const document = { url: intendedUrl, pathname: new URL(intendedUrl).pathname,
+    hasQuery: true, method: "GET", resourceType: "document", navigation: true, mainFrame: true };
+  const icon = { url: "https://line.me/favicon.ico", pathname: "/favicon.ico",
+    hasQuery: false, method: "GET", resourceType: "other", navigation: false, mainFrame: true };
+  assertOneLineHandoff([document], intendedUrl);
+  assertOneLineHandoff([document, icon], intendedUrl);
+  assert.throws(() => assertOneLineHandoff([document, document], intendedUrl), /exactly one intercepted main-frame/);
+  assert.throws(() => assertOneLineHandoff([document, { ...document, mainFrame: false }], intendedUrl), /only one optional exact/);
+  assert.throws(() => assertOneLineHandoff([document, { ...icon, url: "https://line.me/favicon.ico?extra=1", hasQuery: true }], intendedUrl), /only one optional exact/);
+  assert.throws(() => assertOneLineHandoff([document, icon, icon], intendedUrl), /only one optional exact/);
+}
 const noLeaks = ({routes,event}) => {
   assert.equal(routes.tags.length, 0, "preview must have zero production GTM calls");
   for (const item of sample) {
@@ -213,8 +260,17 @@ try {
         const message = decodeURIComponent(lineUrl.slice(prefix.length));
         assert.equal(message.split(token).length, 2);
         for (const item of sample) assert.ok(message.includes(item), "synthetic local mobile handoff text");
-        assert.equal(f.routes.line.length, 1, "one intercepted handoff, never a real sent message");
+        // Verify completion of the actual intercepted document, wait for any
+        // browser auxiliary resources, and preserve the strict single handoff.
+        await f.page.waitForFunction(() => document.body?.textContent?.includes("Isolated LINE handoff, never sent"), { timeout: 5000 });
+        await f.page.waitForNetworkIdle({ idleTime: 500, timeout: 5000 });
+        console.log("CONTACT LINE RESOURCES", JSON.stringify(lineResourceReceipt(f.routes.lineRequests)));
+        assert.equal(new URL(f.page.url()).href, new URL(lineUrl).href, "final intercepted LINE document");
+        assertOneLineHandoff(f.routes.lineRequests, lineUrl);
       }
+      assert.equal(f.routes.prepare.length, 1, "one anonymous preparation after handoff");
+      assert.equal(f.event.filter(e => e.event === "line_contact_attempt" && e.contact_method === "form_copy_open_line").length,
+        1, "one contact form attempt, never duplicated");
       noLeaks(f);
       assert.ok(!f.event.some(e => /^(?:conversion|purchase|lead_created|generate_lead|form_submit_success)$/u.test(String(e.event))), "no fabricated success conversion");
       console.log("PASS contact form", width, "explicit copy / anonymous prepare / mocked LINE or private QR / no real delivery");
