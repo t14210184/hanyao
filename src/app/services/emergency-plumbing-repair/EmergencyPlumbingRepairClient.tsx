@@ -279,7 +279,7 @@ export default function EmergencyPlumbingRepairClient() {
           {/* Pricing Card */}
           <div className="bg-slate-900/50 border border-slate-850 p-6 sm:p-8 rounded-3xl space-y-6 mb-16 animate-pulse-slow">
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed text-center font-semibold">
-              「水電故障的修繕費用，取決於故障類型、施工難度、地點與出勤時間，無法給出固定價格。我們的做法是：您先 LINE 傳照片與地址，師傅評估後告知費用，雙方確認後才派工。」
+              「水電故障的修繕費用取決於故障類型、施工難度、地點與材料。{repairInspectionFee}您可先 LINE 傳照片與地址，確認到府安排；檢測後說明維修報價，雙方確認後才施工。」
             </p>
             
             <div className="border-t border-slate-850 pt-6">
@@ -290,11 +290,11 @@ export default function EmergencyPlumbingRepairClient() {
                 </li>
                 <li className="flex items-start gap-2 bg-slate-900/40 p-3.5 rounded-xl border border-slate-850/60">
                   <span className="text-sky-400 mr-1.5 font-bold">✓</span>
-                  <span>施工地點與距離：到府安排及是否有出勤費，用 LINE 或電話先確認</span>
+                  <span>施工地點與距離：用 LINE 或電話先確認可安排的到府時間；檢測費依上述規則</span>
                 </li>
                 <li className="flex items-start gap-2 bg-slate-900/40 p-3.5 rounded-xl border border-slate-850/60">
                   <span className="text-sky-400 mr-1.5 font-bold">✓</span>
-                  <span>到府時間及費用：請先聯絡並確認安排</span>
+                  <span>到府時間：營業時間為週一至週五 08:00–17:00，沒有 24 小時或夜間到府服務</span>
                 </li>
                 <li className="flex items-start gap-2 bg-slate-900/40 p-3.5 rounded-xl border border-slate-850/60">
                   <span className="text-sky-400 mr-1.5 font-bold">✓</span>
@@ -393,7 +393,7 @@ export default function EmergencyPlumbingRepairClient() {
                 我們服務高雄、屏東，但不是每個地點都能立即到達
               </h3>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                我們的師傅以高雄市區及屏東市區為主要服務範圍。若您位於偏遠鄉鎮，我們會如實告知出勤費用與可排程的時間，絕不讓您等了很久才說無法到達。建議先 LINE 告知地址，確認師傅可出勤後再安排。
+                我們的師傅以高雄市區及屏東市區為主要服務範圍。若您位於偏遠鄉鎮，我們會先確認是否可到府及可排程的時間。建議先 LINE 告知地址，確認師傅可在營業時間安排後再預約。{repairInspectionFee}
               </p>
             </div>
             
@@ -420,10 +420,10 @@ export default function EmergencyPlumbingRepairClient() {
             <div className="bg-slate-900/40 border border-slate-850 p-6 rounded-2xl space-y-3">
               <h3 className="text-base font-bold text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 bg-sky-400 rounded-full"></span>
-                先確認是否適用出勤或檢測費
+                到府檢測費與折抵方式
               </h3>
               <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                如有出勤或檢測等費用，請先確認適用條件，再決定是否預約。
+                {repairInspectionFee}檢測後再說明維修項目與報價，您同意才施工。
               </p>
             </div>
           </div>
