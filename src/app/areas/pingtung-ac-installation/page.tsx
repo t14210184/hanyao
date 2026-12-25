@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -7,7 +8,7 @@ const pageTitle = "屏東冷氣安裝估價｜新屋、舊換新、分離式與�
 const pageDescription = "屏東在地冷氣安裝估價服務。提供新屋裝潢冷氣配管、變頻冷氣舊換新、分離式與天花板吊隱式冷氣現場規畫。服務區域包含屏東市、潮州、萬丹、長治、內埔、竹田、麟洛。";
 const canonicalUrl = "https://www.xusen.pro/areas/pingtung-ac-installation/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "website",
   },
-};
+});
 
 const webpageSchema = {
   "@context": "https://schema.org",

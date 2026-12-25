@@ -1,4 +1,5 @@
 import { businessRef } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -10,7 +11,7 @@ const pageDescription =
   "高雄與屏東專業空調冷氣安裝服務。涵蓋住宅、小型店面與辦公室冷氣規劃，提供分離式、吊隱式與變頻冷氣安裝、新屋裝修配管、冷氣汰舊換新。評估坪數噸數、室內外機位置、配管排水與維修便利性，依現場條件到府估價。";
 const canonicalUrl = "https://www.xusen.pro/services/ac-installation/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     locale: "zh_TW",
     type: "website",
   },
-};
+});
 
 const faqs = [
   {

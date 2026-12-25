@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -7,7 +8,7 @@ const pageTitle = "高雄冷氣維修檢修｜冷氣不冷、滴水、漏水、�
 const pageDescription = "高雄地區專業冷氣維修與故障檢修服務。針對分離式冷氣與吊隱式冷氣不冷、滴水漏水、異常震動噪音與漏冷媒進行精密查檢，我們先報價後施作，將依實際派工狀況規劃排定。";
 const canonicalUrl = "https://www.xusen.pro/areas/kaohsiung-ac-repair/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "website",
   },
-};
+});
 
 const webpageSchema = {
   "@context": "https://schema.org",

@@ -1,5 +1,6 @@
 import { commercialCleaningAnswer } from "@/data/service-policy";
 import { businessRef } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -10,7 +11,7 @@ const pageTitle = "高雄屏東冷氣清洗保養｜分離式、窗型、吊隱�
 const pageDescription = "焓耀空調工程提供高雄、屏東冷氣清洗保養服務，協助處理冷氣霉味、風量變小、滴水、不冷、排水不順等問題。可透過 LINE 傳照片詢問分離式、窗型、吊隱式與商用空調保養需求。";
 const canonicalUrl = "https://www.xusen.pro/services/ac-cleaning/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     locale: "zh_TW",
     type: "website",
   },
-};
+});
 
 const faqs = [
   {

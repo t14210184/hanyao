@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import Link from "next/link";
+import FAQAccordion from "@/components/FAQAccordion";
 import CTAButton from "@/components/CTAButton";
 import TrustSection from "@/components/TrustSection";
 import PriceFactorsSection from "@/components/PriceFactorsSection";
@@ -115,12 +116,6 @@ const cards = [
 ];
 
 export default function CommercialAcServiceClient() {
-  const [openFaqId, setOpenFaqId] = useState<string | null>(null);
-
-  const toggleFaq = (id: string) => {
-    setOpenFaqId(openFaqId === id ? null : id);
-  };
-
   return (
     <main className="flex-1 flex flex-col pt-16 bg-slate-950 text-slate-100">
       {/* 一、Hero 首屏 */}
@@ -408,39 +403,7 @@ export default function CommercialAcServiceClient() {
               針對商用空調工程常見的使用者疑惑，提供專業保守的解答說明。
             </p>
           </div>
-          <div className="space-y-4">
-            {faqItems.map((item) => (
-              <div
-                key={item.id}
-                className="bg-slate-900/40 border border-slate-800 rounded-xl overflow-hidden transition-colors"
-              >
-                <button
-                  onClick={() => toggleFaq(item.id)}
-                  className="w-full text-left p-5 flex justify-between items-center gap-4 hover:bg-slate-900/60 transition-colors"
-                >
-                  <span className="text-sm sm:text-base font-semibold text-white">{item.question}</span>
-                  <span className="text-slate-400 shrink-0">
-                    {openFaqId === item.id ? (
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M5 15l7-7 7 7" />
-                      </svg>
-                    ) : (
-                      <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-                      </svg>
-                    )}
-                  </span>
-                </button>
-                {openFaqId === item.id && (
-                  <div className="p-5 pt-0 border-t border-slate-800 bg-slate-900/20">
-                    <p className="text-xs sm:text-sm text-slate-400 leading-relaxed mt-4 whitespace-pre-line">
-                      {item.answer}
-                    </p>
-                  </div>
-                )}
-              </div>
-            ))}
-          </div>
+          <FAQAccordion items={faqItems} />
         </div>
       </section>
 

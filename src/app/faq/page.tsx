@@ -1,4 +1,5 @@
 import { lineFormDeliveryAnswer } from "@/data/faqs";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -8,7 +9,7 @@ const pageTitle = "常見問題解答 FAQ｜冷氣安裝維修清洗與商用空
 const pageDescription = "為您整理家用及商用空調的常見疑問，包括到府估價流程、冷氣漏水滴水原因、冷房效果差排查、定期清洗清洗頻率與高雄屏東服務區域說明。我們先精密檢測再報價。";
 const canonicalUrl = "https://www.xusen.pro/faq/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "website",
   },
-};
+});
 
 const pageSchema = {
   "@context": "https://schema.org",

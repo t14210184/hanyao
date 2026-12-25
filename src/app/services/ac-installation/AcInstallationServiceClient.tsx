@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
+import FAQAccordion from "@/components/FAQAccordion";
 import Link from "next/link";
 import CTAButton from "@/components/CTAButton";
 import TrustSection from "@/components/TrustSection";
@@ -155,43 +156,6 @@ const priceFactors = [
     description: "室外機擺放位置、散熱條件、維修空間與施工安全，都會影響安裝方式與施工時間。"
   }
 ];
-
-function FAQSection() {
-  const [openId, setOpenId] = useState<string | null>(null);
-  return (
-    <div className="space-y-3">
-      {faqs.map((faq) => {
-        const isOpen = openId === faq.id;
-        return (
-          <div key={faq.id} className="border border-slate-850 rounded-xl overflow-hidden">
-            <button
-              id={faq.id}
-              className="w-full text-left px-5 py-4 flex justify-between items-center gap-3 bg-slate-900/30 hover:bg-slate-900/50 transition-colors"
-              onClick={() => setOpenId(isOpen ? null : faq.id)}
-              aria-expanded={isOpen}
-            >
-              <span className="text-sm font-semibold text-white leading-snug">{faq.question}</span>
-              <svg
-                className={`w-4 h-4 text-sky-400 shrink-0 transition-transform ${isOpen ? "rotate-180" : ""}`}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.5}
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-              </svg>
-            </button>
-            {isOpen && (
-              <div className="px-5 py-4 bg-slate-950 text-xs sm:text-sm text-slate-400 leading-relaxed">
-                {faq.answer}
-              </div>
-            )}
-          </div>
-        );
-      })}
-    </div>
-  );
-}
 
 export default function AcInstallationServiceClient() {
   return (
@@ -458,7 +422,7 @@ export default function AcInstallationServiceClient() {
           <h2 className="text-xl sm:text-2xl font-bold text-white border-l-4 border-sky-500 pl-3 mb-8">
             常見問題解答 FAQ
           </h2>
-          <FAQSection />
+          <FAQAccordion items={faqs} />
         </div>
       </section>
 

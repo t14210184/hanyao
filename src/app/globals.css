@@ -145,3 +145,29 @@ body {
     color: #ffffff !important;
   }
 }
+
+/* LINE-only contrast palette; do not override the generic Tailwind greens. */
+.line-cta,
+a[href^="https://line.me/"][class*="bg-green-"],
+a[href^="https://lin.ee/"][class*="bg-green-"] {
+  color: #ffffff !important;
+  background-color: #166534 !important;
+}
+.line-cta:hover,
+a[href^="https://line.me/"][class*="bg-green-"]:hover,
+a[href^="https://lin.ee/"][class*="bg-green-"]:hover {
+  background-color: #14532d !important;
+}
+.line-cta:focus-visible,
+a[href^="https://line.me/"][class*="bg-green-"]:focus-visible,
+a[href^="https://lin.ee/"][class*="bg-green-"]:focus-visible {
+  background-color: #14532d !important;
+  outline: 2px solid #f8fafc;
+  outline-offset: 3px;
+}
+.line-cta:active { background-color: #052e16 !important; }
+.line-cta:disabled, .line-cta[aria-disabled="true"] {
+  background-color: #475569 !important;
+  color: #ffffff !important;
+  opacity: 1 !important;
+}

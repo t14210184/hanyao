@@ -1,4 +1,5 @@
 import { businessRef } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -9,7 +10,7 @@ const pageTitle = "高雄屏東專業水管更換與漏水修繕｜牆面天花�
 const pageDescription = "焓耀空調工程提供高雄、屏東專業漏水修繕與水管更換服務。針對牆面滲水、天花板滴水、水費暴增提供精密抓漏與水管汰換。承諾找不到漏水點不收費，修繕後提供防水保固。歡迎 LINE 傳照片即時評估。";
 const canonicalUrl = "https://www.xusen.pro/services/plumbing-leak-repair/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     locale: "zh_TW",
     type: "website",
   },
-};
+});
 
 const faqs = [
   {

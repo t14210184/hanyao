@@ -1,4 +1,5 @@
 import { areaServiceNode } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -8,7 +9,7 @@ const pageTitle = "屏東冷氣空調服務｜冷氣安裝、維修、清洗與�
 const pageDescription = "提供屏東在地冷氣空調服務，包括冷氣安裝、舊換新、空調漏水維修、高壓清洗保養與商用多聯 VRV 系統規劃。服務範圍覆蓋屏東市、潮州、萬丹、長治、內埔等地區。";
 const canonicalUrl = "https://www.xusen.pro/areas/pingtung/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "website",
   },
-};
+});
 
 const pageSchema = {
   "@context": "https://schema.org",

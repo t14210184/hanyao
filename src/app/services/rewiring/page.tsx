@@ -1,4 +1,5 @@
 import { businessRef } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -9,7 +10,7 @@ const pageTitle = "高雄屏東老屋電線重拉推薦｜30年舊屋全室電�
 const pageDescription = "高雄屏東中古屋配線更新專家。焓耀空調工程提供老舊用電線路抽換、配電箱整理更新、冷氣與廚房高功率獨立迴路配置。採用國家標準合格線材，施工完整保固，免搬家分區施作。LINE 線上免費詢價。";
 const canonicalUrl = "https://www.xusen.pro/services/rewiring/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
     locale: "zh_TW",
     type: "website",
   },
-};
+});
 
 const faqs = [
   {

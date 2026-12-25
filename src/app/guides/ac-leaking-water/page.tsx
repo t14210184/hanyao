@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -7,7 +8,7 @@ const pageTitle = "冷氣滴水、漏水怎麼辦？排水、髒污與安裝坡�
 const pageDescription = "冷氣滴水漏水怎麼辦？空調技師分析滴水原因包含排水堵塞、水盤發霉、室內機髒污或安裝水平斜度不良。教您自行排查步驟與如何判斷清洗或維修。";
 const canonicalUrl = "https://www.xusen.pro/guides/ac-leaking-water/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "article",
   },
-};
+});
 
 const pageSchema = {
   "@context": "https://schema.org",

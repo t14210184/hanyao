@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -7,7 +8,7 @@ const pageTitle = "冷氣不冷怎麼辦？高雄 / 屏東空調工程師建議�
 const pageDescription = "冷氣吹風不冷怎麼辦？工程師說明冷氣不冷不一定是冷媒不足，可能是濾網髒污或室外機散熱不良。教您自行檢查的 3 大步驟與預約檢修的評估指標。";
 const canonicalUrl = "https://www.xusen.pro/guides/ac-not-cold/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "article",
   },
-};
+});
 
 const pageSchema = {
   "@context": "https://schema.org",

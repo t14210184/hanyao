@@ -500,7 +500,7 @@ export default function ContactForm({
             type="submit"
             id="contact-form-submit"
             disabled={isPreparing}
-            className="w-full min-h-[72px] bg-green-600 hover:bg-green-500 disabled:opacity-60 disabled:cursor-wait active:scale-[0.99] text-white font-bold rounded-2xl shadow-lg shadow-green-500/20 tracking-wide transition-all flex items-center justify-center gap-3 text-xl sm:text-2xl px-6 py-4"
+            className="line-cta w-full min-h-[72px] bg-green-600 hover:bg-green-500 disabled:opacity-60 disabled:cursor-wait active:scale-[0.99] text-white font-bold rounded-2xl shadow-lg shadow-green-500/20 tracking-wide transition-all flex items-center justify-center gap-3 text-xl sm:text-2xl px-6 py-4"
           >
             <svg
               className="w-6 h-6 sm:w-7 h-7"

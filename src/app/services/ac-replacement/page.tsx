@@ -1,3 +1,4 @@
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import JsonLd from "@/components/JsonLd";
@@ -7,7 +8,7 @@ const pageTitle = "冷氣舊換新安裝｜評估坪數、管線、排水與室�
 const pageDescription = "提供高雄與屏東家用冷氣舊換新專業安裝與評估服務。拆除舊機、評估既有冷媒銅管是否沿用、排水斜度與室外機通風散熱空間精算，持證技師團隊，透明報價。";
 const canonicalUrl = "https://www.xusen.pro/services/ac-replacement/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
     url: canonicalUrl,
     type: "website",
   },
-};
+});
 
 const pageSchema = {
   "@context": "https://schema.org",

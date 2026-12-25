@@ -1,4 +1,5 @@
 import { businessNode } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import type { Metadata } from "next";
 import Script from "next/script";
 import "./globals.css";
@@ -20,7 +21,7 @@ const productionTagManager = [
   '}',
 ].join("\n");
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   // title 與 description 由各頁面自行定義（移除全域預設以避免雙重輸出）
   // alternates.canonical 由各頁面自行定義（移除全域 "/" 以避免所有子頁 canonical 指向首頁）
   metadataBase: new URL("https://www.xusen.pro"),
@@ -32,7 +33,7 @@ export const metadata: Metadata = {
     locale: "zh_TW",
     type: "website",
   },
-};
+});
 
 export default function RootLayout({
   children,

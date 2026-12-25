@@ -1,5 +1,6 @@
 import { emergencyContactAnswer, repairInspectionFee } from "@/data/service-policy";
 import { businessRef } from "@/lib/schema";
+import { buildPageMetadata } from "@/lib/seo";
 import React from "react";
 import { Metadata } from "next";
 import { siteConfig } from "@/data/site";
@@ -10,7 +11,7 @@ const pageTitle = "高雄屏東緊急水電維修｜跳電查修、水管破裂�
 const pageDescription = "焓耀空調工程提供高雄、屏東緊急水電搶修服務。專業檢測跳電異常、漏電跳脫、水管爆裂漏水、馬桶水管堵塞疏通。可先用 LINE 或來電說明需求，確認能否安排、時間與費用。";
 const canonicalUrl = "https://www.xusen.pro/services/emergency-plumbing-repair/";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = buildPageMetadata({
   title: pageTitle,
   description: pageDescription,
   alternates: {
@@ -24,7 +25,7 @@ export const metadata: Metadata = {
     locale: "zh_TW",
     type: "website",
   },
-};
+});
 
 const faqs = [
   {
