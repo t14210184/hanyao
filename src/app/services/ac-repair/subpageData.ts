@@ -1,3 +1,5 @@
+import { repairInspectionFee } from "@/data/service-policy";
+
 export interface SubpageContent {
   slug: string;
   title: string;
@@ -318,7 +320,7 @@ export const subpagesData: Record<string, SubpageContent> = {
         desc: "若冷氣不冷是由於風道嚴重髒污堵塞，通常需要搭配室內外機高壓清洗保養來恢復風量與冷房效果。"
       }
     ],
-    preventativeAdvice: "冷氣維修費用受機型、零件與現場施工條件影響，我們無法在未檢測前直接給予固定的維修價格.但我們承諾：技師到府檢查時，會依實際數據詳細說明損壞明細，提供完整報價；若現場評估因機齡過老、零件斷貨而不建議維修，亦會誠實說明，僅收取基本到府檢查費.若有預約意願，可先加 LINE 提供基本故障資料，以利技師線上初步分析。",
+    preventativeAdvice: `冷氣維修費用受機型、零件與現場施工條件影響，技師到府檢測後會詳細說明故障明細及維修報價。${repairInspectionFee}若因機齡過老或零件斷貨而不建議維修，也會如實說明。可先加 LINE 提供基本故障資料，初步評估並確認到府安排。`,
     lineInquiryPrep: [
       "冷氣品牌與室內外機照片",
       "冷氣目前呈現的故障現象（如不冷、滴水、異音、閃燈代碼）",
@@ -329,7 +331,7 @@ export const subpagesData: Record<string, SubpageContent> = {
       {
         id: "faq-cost-1",
         question: "到府檢查需要收取檢測費嗎？",
-        answer: "是的.技師到府查檢需要付出時間、交通車輛成本與專業技術.若檢測後報價同意維修，檢測費通常可折抵維修費；若評估不修或無法維修，則收取基本到府車馬檢測費。"
+        answer: repairInspectionFee
       },
       {
         id: "faq-cost-2",

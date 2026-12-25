@@ -66,6 +66,24 @@ for (const safe of [
   "請先將需求透過 LINE 傳送或電話告知客服，到府場勘或施作依實際確認及派工狀況規劃排定。",
   "表單送出後如何聯繫？",
 ]) assert.equal(hasAmbiguousDelivery(safe), false, "positive delivery fixture: " + safe);
+// The owner explicitly authorized the repair/emergency inspection fee. Do not
+// treat an unrelated plumbing-leak exemption as a defect or enlarge that policy.
+const ambiguousRepairFee = /檢測費通常可折抵|通常可折抵維修費|基本到府車馬檢測費|僅收取基本到府檢查費|檢測診斷費與車馬費|是否有出勤費|告知出勤費用|是否適用出勤或檢測費|如有出勤或檢測等費用/u;
+for (const bad of [
+  "檢測費通常可折抵維修費；若評估不修，則收取基本到府車馬檢測費。",
+  "到府安排及是否有出勤費，用 LINE 或電話先確認",
+  "偏遠鄉鎮，我們會如實告知出勤費用與可排程的時間",
+  "先確認是否適用出勤或檢測費",
+  "如有出勤或檢測等費用，請先確認適用條件",
+  "亦會誠實說明，僅收取基本到府檢查費",
+]) assert.match(bad, ambiguousRepairFee, "negative fee fixture: " + bad);
+for (const safe of [
+  approvedRepairFee,
+  "用 LINE 或電話先確認可安排的到府時間；檢測費依上述規則",
+  "施工前經雙方確認維修及材料報價",
+  "漏水點找不到不收費",
+  "找不到漏水點，不收出工費。",
+]) assert.doesNotMatch(safe, ambiguousRepairFee, "positive fee fixture: " + safe);
 for (const link of links) {
   const url = new URL(link);
   assert.equal(url.origin, base, link);
@@ -137,6 +155,29 @@ for (const link of links) {
   if (url.pathname==="/lp/ac-repair/") {
     assert.ok(bodyText.includes(approvedRepairFee), link+" confirmed repair fee missing");
     assert.doesNotMatch(bodyText, /檢測診斷費與車馬費|視距離與危險度|當場委託維修|此檢測費將全額折抵/u, link);
+  }
+  if (/^\/services\/(?:ac-repair|emergency-plumbing-repair)\//u.test(url.pathname)) {
+    assert.doesNotMatch([bodyText, metadata, ...structuredAnswers].join(" "), ambiguousRepairFee, link+" unapproved inspection/attendance fee");
+  }
+  if (url.pathname === "/services/ac-repair/cost/") {
+    assert.ok(bodyText.split(approvedRepairFee).length >= 3, link+" approved inspection fee must be in advice and FAQ");
+    const matching = structuredAnswers.filter(a => a.includes(approvedRepairFee));
+    assert.equal(matching.length, 1, link+" fee FAQ schema required");
+    assert.ok(bodyText.includes(textOnly(matching[0])), link+" fee FAQ/schema mismatch");
+  }
+  if (url.pathname === "/services/emergency-plumbing-repair/") {
+    assert.doesNotMatch([bodyText, metadata, ...structuredAnswers].join(" "), /出勤費|出工費|車馬檢測費/u, link+" extra attendance fee");
+    assert.ok(bodyText.split(approvedRepairFee).length >= 4, link+" approved inspection fee must appear in pricing, conditional area, and FAQ/description");
+    // The known safe negative phrasing is intentionally retained.
+    assert.ok(bodyText.includes("營業時間為週一至週五 08:00–17:00"), link+" approved service hours");
+    assert.ok(bodyText.includes("沒有 24 小時或夜間到府服務"), link+" no 24h/night promise");
+  }
+  if (url.pathname === "/services/plumbing-leak-repair/") {
+    // Owner expressly froze this separate fee exception pending confirmation.
+    assert.ok(bodyText.includes("找不到漏水點不收費"), link+" pending-owner exemption text must stay unchanged");
+    assert.ok(bodyText.includes("若在合理檢測範圍內找不到漏水點，不收出工費。"), link+" pending-owner exemption conditions must stay unchanged");
+    assert.ok(bodyText.includes("當次出工費用全額免收"), link+" pending-owner exemption FAQ must stay unchanged");
+    assert.ok(structuredAnswers.some(a=>a.includes("若在合理檢測範圍內確實無法判定漏水位置，當次出工費用全額免收。")), link+" pending-owner original FAQ schema");
   }
   if (url.pathname === "/services/emergency-plumbing-repair/") {
     const faq = ld.find((node) => node["@type"] === "FAQPage");
