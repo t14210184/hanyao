@@ -167,7 +167,17 @@ try {
       await f.page.type(fields + '[name="name"]', sample[0]);
       await f.page.type(fields + '[name="phone"]', sample[1]);
       await f.page.type(fields + '[name="message"]', sample[2]);
-      await (await visible(f.page, fields + '[type="submit"]')).click();
+      // Puppeteer may consider an intersecting element visible even when a fixed
+      // mobile overlay receives the pointer. Make the intended real tap provable;
+      // never use DOM click() to bypass hit testing or relax the event assertion.
+      const submit = await visible(f.page, fields + '[type="submit"]');
+      await submit.evaluate(button => button.scrollIntoView({ block: "center", inline: "center", behavior: "instant" }));
+      const hit = await submit.evaluate(button => {
+        const rect = button.getBoundingClientRect();
+        return !button.disabled && button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+      });
+      assert.equal(hit, true, "form submit center must be an actual pointer hit target");
+      await submit.click();
       await wait(() => f.event.find((e) => e.event === "line_contact_attempt" && e.contact_method === "form_copy_open_line" && e.service_type === norm));
       if (width === 1280) {
         const qr = await visible(f.page, "[data-line-qr-value]");
