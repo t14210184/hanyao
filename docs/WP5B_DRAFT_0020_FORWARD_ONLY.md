@@ -1,0 +1,5 @@
+# 0020 same-name draft compatibility (HOLD)
+
+This compatibility test uses only an anonymous in-memory database. The prior exact draft 0020 is preserved as a test-only fixture (Git blob `94d877d6c05be7ed232378ad7511d65b50ab3e2c`, SHA-256 `6dc399c4c4cea59c1e5b6a30b52b54726e17682e85417f57d4a4074aecb46b57`); it is not in the migration directory. Its old 0020/0021 fingerprint is pinned independently. The same migration name in a ledger does not establish schema equivalence.
+
+Before ANY persisted database deployment, independently inspect the actual authorized migration ledger and SQLite schema fingerprint. Existing old 0020 or unknown shape is a STOP: do not replay 0020, mark a migration applied, edit the ledger, erase tables, or assume IF NOT EXISTS upgraded them. A formally reviewed, forward-only migration with fresh unused number and verified preservation of existing data is required if and only if a persisted old schema is actually confirmed. That work is not authorized here. Actual production/staging database status remains UNKNOWN. No native D1, production deployment, or actual records were read or written for this test.

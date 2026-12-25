@@ -10,3 +10,9 @@
 - 真實發布 prerequisites：核准 capture 時間政策（保留嚴格 unknown HOLD 或正式採用 FIRST_PARTY_OBSERVED）、同意 notice/保存與原件、角色/RBAC/Reviewer 與真實獨立 issuer、key custody 與 kid rotation/撤回、不重新啟用無歷史來源、受控 server adapter 非阻塞失敗降級及真實受限整合測試。導入 migration、validate_only 真外送、live send 逐項獨立批准。2xx 不能取代實際 provider 收件驗證。
 - #88 仍為獨立 Draft，0018 先套再用新版 webhook INSERT；現役 0017 歷史恢復、0018/0019 真名稱故障測例均保留。可逆 rollback 用相容舊程式保留 schema，不回寫 migration ledger、不可刪除歷史資料。原生 Wrangler 未證明本輪本機 PASS；全部 SQLite 受控測例和正式必要CI分開。
 - 沒有改正式站、Ads、GTM、DNS、GBP、舊站、真詢價或 conversion，未證明廣告零曝光問題已解決，應由平台另案追查。
+
+### 新增限域P1防護（仍為Draft，不可啟用）
+- 中立綁定必須由真實既有伺服器發號提供ExactIssuedLine，不存在、偽造或省略時拒絕。用途授權必須為OAI_NEUTRAL_MEASUREMENT。SQLite原子條件再核真row，保存不可變issued_at_ms，發號前事件HOLD。
+- 合法scope、現役grant、時序在同一批SQL約束LINE claim/replay/unsend及所有conflict更新；未知/無同意/已撤回或過期事件不保存任何hash。未知反序unsend不存全域tombstone，故更不能推論未撤回；真資格來源需可信完整生命週期查核。缺此authority不能qualified或派送。
+- 獨立cleanup預設OFF，須明確授權maxAgeMs與必要30日terminalBindingHoldMs及policy receipt。按原發號時間封閉scope、清oppref及LINE證據，不自動清除MOCK attempt ledger（可能仍有不可確定在途結果），既有sender重新查核並取消/UNKNOWN、不重試；另行確定terminal attempt retention的合法權責。本輪沒有任何真實保留政策。終端綁定hash只在上述獨立明確批核的有界30日以防舊HY復活，其後清除；原grant仍關閉、舊發號時間不能再捕獲。
+- 0020歷史draft與新候選checksum/schema不同，確切舊schema即使IF NOT EXISTS replay仍被fingerprint拒絕。實際持久庫狀態UNKNOWN，若證實先前版本已套，只有另核准forward-only migration與保資料測例可變更；不得重放、重寫ledger或刪表。詳WP5B_DRAFT_0020_FORWARD_ONLY.md。

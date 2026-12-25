@@ -7,7 +7,7 @@ export const OAI_FILE = "0019_openai_inquiry_scaffold.sql";
 export const TABLES = ["oai_measurement_consent","oai_click_refs","oai_inquiry_outbox"];
 export const WP5B_TABLES=["oai_neutral_bindings","oai_line_claims","oai_line_replay","oai_line_unsend","oai_qualification_receipts","oai_mock_dispatch_attempts"];
 const WP5B_MIGRATIONS={
- "0020_oai_neutral_inquiry.sql":"94d877d6c05be7ed232378ad7511d65b50ab3e2c",
+ "0020_oai_neutral_inquiry.sql":"014e27495be2d1efab1499cf1c1e5e1c2bc394b2",
  "0021_oai_mock_dispatch.sql":"3f29ded736696db843302b5b65d8c89ce86c1a9c"
 };
 export function assertWp5bMigrationFiles(dir) {

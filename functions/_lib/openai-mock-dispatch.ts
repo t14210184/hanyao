@@ -48,19 +48,19 @@ const eligible = `FROM oai_measurement_consent c
  JOIN oai_qualification_receipts q ON q.inquiry_uuid=l.inquiry_uuid
  WHERE c.inquiry_uuid=? AND c.revoked_at_ms IS NULL AND c.binding_closed_at_ms IS NULL
  AND b.grant_receipt_sha256=c.grant_receipt_sha256
- AND b.capture_kind='FIRST_PARTY_OBSERVED'
+ AND b.capture_kind='FIRST_PARTY_OBSERVED' AND b.purpose_scope='OAI_NEUTRAL_MEASUREMENT'
  AND b.oppref IS NOT NULL AND length(trim(b.oppref))>0
  AND c.granted_at_ms<=b.captured_at_ms AND b.expires_at_ms=b.captured_at_ms+2592000000
- AND b.expires_at_ms>? AND b.captured_at_ms<=l.event_at_ms
+ AND b.expires_at_ms>? AND b.issued_at_ms<=l.event_at_ms
  AND l.event_at_ms<=? AND l.event_at_ms>=?
  AND l.state='HELD'
  AND NOT EXISTS (SELECT 1 FROM oai_line_unsend u WHERE u.message_sha256=l.message_sha256)
  AND q.hy_token_sha256=b.hy_token_sha256 AND q.grant_receipt_sha256=b.grant_receipt_sha256
  AND q.webhook_event_sha256=l.webhook_event_sha256 AND q.message_sha256=l.message_sha256
  AND q.claimant_hmac=l.claimant_hmac AND q.kid=l.kid
- AND q.issuer_kid=l.issuer_kid AND q.attestation_sha256=l.attestation_sha256
+ AND q.source_lifecycle_verified=1 AND q.issuer_kid=l.issuer_kid AND q.attestation_sha256=l.attestation_sha256
  AND EXISTS(SELECT 1 FROM oai_line_replay r WHERE r.webhook_event_sha256=l.webhook_event_sha256
-   AND r.message_sha256=l.message_sha256 AND r.event_kind='message' AND r.issuer_kid=l.issuer_kid AND r.attestation_sha256=l.attestation_sha256)
+   AND r.message_sha256=l.message_sha256 AND r.inquiry_uuid=l.inquiry_uuid AND r.event_kind='message' AND r.issuer_kid=l.issuer_kid AND r.attestation_sha256=l.attestation_sha256)
  AND q.qualified_at_ms>=l.event_at_ms AND q.qualified_at_ms<=?`;
 const args=(id:string, now:number) => [id,now,now,Math.max(0,now-OAI_EVENT_TTL_MS),now] as const;
 const exactEligible=(id:string, now:number) => ["SELECT c.inquiry_uuid,l.event_at_ms,b.oppref,b.expires_at_ms,q.qualified_at_ms,(SELECT MAX(a.lease_until_ms) FROM oai_mock_dispatch_attempts a WHERE a.inquiry_uuid=c.inquiry_uuid AND a.state='MOCK_IN_FLIGHT') AS lease_until_ms "+eligible,args(id,now)] as const;

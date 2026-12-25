@@ -1,39 +1,41 @@
+import {issueLeadToken,LEAD_TOKEN_ALPHABET} from "../functions/_lib/lead-token.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import {DatabaseSync} from "node:sqlite";
-import {readFileSync} from "node:fs";
+import {readFileSync,readdirSync} from "node:fs";
 import {createHash,createHmac} from "node:crypto";
 import {recordOaiConsent} from "../functions/_lib/openai-inquiry-lifecycle.ts";
 import {EXPECTED_LINE_DESTINATION} from "../functions/_lib/line-webhook.ts";
-import {bindNeutralInquiry,produceNeutralLineAttestation,consumeNeutralLineAttestation,recordNeutralQualification,withdrawNeutralInquiry} from "../functions/_lib/openai-neutral-inquiry.ts";
+import {bindNeutralInquiry,produceNeutralLineAttestation,consumeNeutralLineAttestation,recordNeutralQualification,withdrawNeutralInquiry,purgeNeutralEvidence} from "../functions/_lib/openai-neutral-inquiry.ts";
 import {claimMockDispatch,dispatchMockLease,expireMockDispatchLeases,OAI_NEUTRAL_SEND_ENABLED,OAI_NEUTRAL_VALIDATE_ENABLED} from "../functions/_lib/openai-mock-dispatch.ts";
 const now=1800000000000,id="d9428888-122b-4d3f-a645-8810eb809e13",token="HY-ABCDEFG234",hash=s=>createHash("sha256").update(s).digest("hex"),grant=hash("grant");
 const pair=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]),claimantKey=new Uint8Array(32).fill(16);
-const binding={inquiry_uuid:id,hy_token_sha256:hash(token),grant_receipt_sha256:grant,authority_receipt_sha256:hash("issuer"),capture_kind:"FIRST_PARTY_OBSERVED",oppref:"SYNTHETIC_CLICK_ONLY",captured_at_ms:now-10,expires_at_ms:now-10+2592000000};
+const binding={inquiry_uuid:id,hy_token_sha256:hash(token),grant_receipt_sha256:grant,authority_receipt_sha256:hash("issuer"),capture_kind:"FIRST_PARTY_OBSERVED",purpose_scope:"OAI_NEUTRAL_MEASUREMENT",oppref:"SYNTHETIC_CLICK_ONLY",captured_at_ms:now-10,expires_at_ms:now-10+2592000000};
 const t=n=>()=>n,lease=(version=1,tag="lease1")=>({inquiryId:id,version,leaseToken:hash(tag)}),claim=(expectedVersion=0,tag="lease1",retryApproved=false)=>({inquiryId:id,expectedVersion,leaseToken:hash(tag),retryApproved});
 function store(){
  const db=new DatabaseSync(":memory:");db.exec("PRAGMA foreign_keys=ON;CREATE TABLE google_fixture(id TEXT);INSERT INTO google_fixture VALUES('unchanged')");
- for(const m of ["0019_openai_inquiry_scaffold","0020_oai_neutral_inquiry","0021_oai_mock_dispatch"])db.exec(readFileSync(new URL("../migrations/"+m+".sql",import.meta.url),"utf8"));
+ for(const m of readdirSync(new URL("../migrations",import.meta.url)).filter(x=>x.endsWith(".sql")).sort())db.exec(readFileSync(new URL("../migrations/"+m,import.meta.url),"utf8"));
  let hook=null;
- const adapter={prepare(sql){return {bind(...args){return {async run(){return {meta:{changes:db.prepare(sql).run(...args).changes}}},async first(){if(hook) await hook(sql);return db.prepare(sql).get(...args)??null}}}}},async batch(stmts){db.exec("BEGIN IMMEDIATE");try{const r=[];for(const s of stmts)r.push(await s.run());db.exec("COMMIT");return r}catch(e){db.exec("ROLLBACK");throw e}}};
+ const adapter={prepare(sql){return {bind(...args){return {async run(){return {meta:{changes:db.prepare(sql.replace(/\?(\d+)/g,"?")).run(...(sql.includes("?1")?[...sql.matchAll(/\?(\d+)/g)].map(m=>args[Number(m[1])-1]):args)).changes}}},async first(){if(hook) await hook(sql);return db.prepare(sql.replace(/\?(\d+)/g,"?")).get(...(sql.includes("?1")?[...sql.matchAll(/\?(\d+)/g)].map(m=>args[Number(m[1])-1]):args))??null}}}}},async batch(stmts){db.exec("BEGIN IMMEDIATE");try{const r=[];for(const s of stmts)r.push(await s.run());db.exec("COMMIT");return r}catch(e){db.exec("ROLLBACK");throw e}}};
  return {db,adapter,hook:f=>{hook=f},rows:()=>db.prepare("SELECT * FROM oai_mock_dispatch_attempts ORDER BY version").all()};
 }
 function msg(event="SYN_EVENT1",message="SYN_MSG1",user="SYN_USER1"){return {type:"message",webhookEventId:event,timestamp:now,source:{type:"user",userId:user},message:{type:"text",id:message,text:"SAMPLE\n"+token}}}
 function unsend(){return {type:"unsend",webhookEventId:"SYN_UNDO1",timestamp:now,unsend:{messageId:"SYN_MSG1"}}}
+async function issue(s){s.issued=await issueLeadToken(s.adapter,{request_id:id,session_id:null,channel:"line"},new Date(now-5),{getRandomValues(a){a.set([...token.slice(3)].map(c=>LEAD_TOKEN_ALPHABET.indexOf(c)));return a;}})}
 async function wire(e){
  const lineSecret="synthetic-only-secret",rawBody=new TextEncoder().encode(JSON.stringify({destination:EXPECTED_LINE_DESTINATION,events:[e]}));
  return produceNeutralLineAttestation(()=>({rawBody,lineSecret,signature:createHmac("sha256",lineSecret).update(rawBody).digest("base64"),targetEventId:e.webhookEventId,kid:"fixture",claimantKey,issuerKid:"issuer-fixture",attestationPrivateKey:pair.privateKey}),now,true);
 }
 async function receive(s,e){return consumeNeutralLineAttestation(s.adapter,()=>({wire:e,issuerKid:"issuer-fixture",attestationPublicKey:pair.publicKey}),now,true)}
 async function setup(qualified=true){
- const s=store();
+ const s=store();await issue(s);
  assert.equal(await recordOaiConsent(s.adapter,()=>({inquiryId:id,receiptSha256:grant,noticeVersion:"fixture-v1",grantedAt:now-100}),now,true),"GRANTED");
- assert.equal(await bindNeutralInquiry(s.adapter,async()=>binding,now,true),"BOUND");
+ assert.equal(await bindNeutralInquiry(s.adapter,async()=>binding,now,true,s.issued),"BOUND");
  const w=await wire(msg());assert.ok(w);
  assert.equal(await receive(s,w),"RECORDED");
  if(qualified){
    const l=s.db.prepare("SELECT * FROM oai_line_claims").get();
-   const q={role:"QUALIFIED_REVIEWER",qualification_verified:true,evidence:{realContact:true,serviceRelevant:true,commercialIntent:true,qualificationProof:true,dedupePass:true,sourceVerifiedContact:true},inquiry_uuid:id,receipt_sha256:hash("qualification"),principal_sha256:hash("reviewer"),authority_receipt_sha256:hash("role-proof"),hy_token_sha256:binding.hy_token_sha256,grant_receipt_sha256:grant,webhook_event_sha256:l.webhook_event_sha256,message_sha256:l.message_sha256,claimant_hmac:l.claimant_hmac,kid:l.kid,qualified_at_ms:now,issuer_kid:l.issuer_kid,attestation_sha256:l.attestation_sha256};
+   const q={role:"QUALIFIED_REVIEWER",qualification_verified:true,evidence:{realContact:true,serviceRelevant:true,commercialIntent:true,qualificationProof:true,dedupePass:true,sourceVerifiedContact:true,sourceLifecycleVerified:true},inquiry_uuid:id,receipt_sha256:hash("qualification"),principal_sha256:hash("reviewer"),authority_receipt_sha256:hash("role-proof"),hy_token_sha256:binding.hy_token_sha256,grant_receipt_sha256:grant,webhook_event_sha256:l.webhook_event_sha256,message_sha256:l.message_sha256,claimant_hmac:l.claimant_hmac,kid:l.kid,qualified_at_ms:now,issuer_kid:l.issuer_kid,attestation_sha256:l.attestation_sha256};
    assert.equal(await recordNeutralQualification(s.adapter,async()=>q,now,true),"QUALIFIED");
  }
  return s;
@@ -164,5 +166,23 @@ test("malformed or wrong lease no authority; immutable UUID and HOLD-only schema
   assert.throws(()=>s.db.prepare("UPDATE oai_mock_dispatch_attempts SET version=1.5").run());
   assert.throws(()=>s.db.prepare("UPDATE oai_mock_dispatch_attempts SET state='MOCK_HTTP_OK_UNCONFIRMED',committed_at_ms=?,completed_at_ms=?,mock_http_status=400").run(now+1,now+2));
   assert.equal(s.rows()[0].state,"LEASED");
+ }finally{s.db.close()}
+});
+
+test("bounded privacy purge during in-flight mock preserves lease/result uncertainty with no retry",async()=>{
+ const s=await setup();try{
+  assert.equal(await doClaim(s),"LEASED");let calls=0;
+  const r=await doDispatch(s,async()=>{
+   calls++;
+   assert.equal(s.rows()[0].state,"MOCK_IN_FLIGHT");
+   assert.equal(await purgeNeutralEvidence(s.adapter,now+1,()=>({maxAgeMs:5,terminalBindingHoldMs:2592000000,authorityReceiptSha256:hash("fixture-policy")}),true),"PURGED");
+   assert.equal(s.rows()[0].state,"MOCK_IN_FLIGHT");
+   assert.equal(s.db.prepare("SELECT count(*) n FROM oai_line_claims").get().n,0);
+   assert.equal(s.db.prepare("SELECT oppref FROM oai_neutral_bindings").get().oppref,null);
+   return {status:200};
+  });
+  assert.equal(r,"CANCELLED_OUTCOME_UNKNOWN");assert.equal(calls,1);
+  assert.equal(s.rows()[0].state,"CANCELLED_OUTCOME_UNKNOWN");assert.equal(s.rows()[0].mock_http_status,200);
+  assert.equal(await doClaim(s,claim(1,"lease2",true),now+2),"UNAVAILABLE");
  }finally{s.db.close()}
 });

@@ -23,7 +23,7 @@ function fixture(){
  const inquiry_uuid=randomUUID(),grant_receipt_sha256=digest("synthetic-grant"),captured_at_ms=Date.now()-100;
  const authority_receipt_sha256=digest("synthetic-authority");
  let lastIdentity;
- const authority=async identity=>{lastIdentity=identity;return {...identity,inquiry_uuid,grant_receipt_sha256,authority_receipt_sha256,capture_kind:"FIRST_PARTY_OBSERVED",oppref:"synthetic-oppref",captured_at_ms}};
+ const authority=async identity=>{lastIdentity=identity;return {...identity,inquiry_uuid,grant_receipt_sha256,authority_receipt_sha256,capture_kind:"FIRST_PARTY_OBSERVED",purpose_scope:"OAI_NEUTRAL_MEASUREMENT",oppref:"synthetic-oppref",captured_at_ms}};
  return {db,adapter,request,queries,hook:f=>{beforeRun=f},inquiry_uuid,grant_receipt_sha256,captured_at_ms,authority,get identity(){return lastIdentity;}};
 }
 const count=(s,table)=>s.db.prepare("SELECT count(*) n FROM "+table).get().n;

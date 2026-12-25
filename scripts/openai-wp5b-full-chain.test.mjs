@@ -24,7 +24,7 @@ test("real HY issuance and exact server-observation binding -> raw LINE HMAC -> 
  const s=fixture();try{
   const inquiryId=randomUUID(),requestId=randomUUID(),grant=hash("SYNTHETIC_GRANT"),capturedAt=Date.now()-100;
   assert.equal(await recordOaiConsent(s.adapter,()=>({inquiryId,receiptSha256:grant,noticeVersion:"fixture-v1",grantedAt:capturedAt-1}),Date.now(),true),"GRANTED");
-  const auth=async identity=>({...identity,inquiry_uuid:inquiryId,grant_receipt_sha256:grant,authority_receipt_sha256:hash("SYNTHETIC_ISSUANCE_AUTH"),capture_kind:"FIRST_PARTY_OBSERVED",oppref:"SYNTHETIC_REF",captured_at_ms:capturedAt});
+  const auth=async identity=>({...identity,inquiry_uuid:inquiryId,grant_receipt_sha256:grant,authority_receipt_sha256:hash("SYNTHETIC_ISSUANCE_AUTH"),capture_kind:"FIRST_PARTY_OBSERVED",purpose_scope:"OAI_NEUTRAL_MEASUREMENT",oppref:"SYNTHETIC_REF",captured_at_ms:capturedAt});
   const issued=await issueNeutralLine(s.adapter,{request_id:requestId,session_id:null,channel:"line"},auth,true);
   assert.equal(issued.internalState,"BOUND");assert.deepEqual(Object.keys(issued.publicBody).sort(),["lead_token","status"]);
   const row=s.db.prepare("SELECT * FROM lead_tokens WHERE request_id=?").get(requestId);
@@ -41,7 +41,7 @@ test("real HY issuance and exact server-observation binding -> raw LINE HMAC -> 
   assert.equal(await consumeNeutralLineAttestation(s.adapter,()=>({wire,issuerKid,attestationPublicKey:pair.publicKey}),Date.now(),true),"RECORDED");
   const l=s.db.prepare("SELECT * FROM oai_line_claims WHERE inquiry_uuid=?").get(inquiryId);
   assert.equal(l.state,"HELD");assert.equal(l.issuer_kid,issuerKid);
-  const q={role:"QUALIFIED_REVIEWER",qualification_verified:true,evidence:{realContact:true,serviceRelevant:true,commercialIntent:true,qualificationProof:true,dedupePass:true,sourceVerifiedContact:true},inquiry_uuid:inquiryId,receipt_sha256:hash("SYNTHETIC_QUALIFICATION"),principal_sha256:hash("SYNTHETIC_REVIEWER"),authority_receipt_sha256:hash("SYNTHETIC_RBAC"),hy_token_sha256:b.hy_token_sha256,grant_receipt_sha256:grant,webhook_event_sha256:l.webhook_event_sha256,message_sha256:l.message_sha256,claimant_hmac:l.claimant_hmac,kid:l.kid,issuer_kid:l.issuer_kid,attestation_sha256:l.attestation_sha256,qualified_at_ms:Date.now()};
+  const q={role:"QUALIFIED_REVIEWER",qualification_verified:true,evidence:{realContact:true,serviceRelevant:true,commercialIntent:true,qualificationProof:true,dedupePass:true,sourceVerifiedContact:true,sourceLifecycleVerified:true},inquiry_uuid:inquiryId,receipt_sha256:hash("SYNTHETIC_QUALIFICATION"),principal_sha256:hash("SYNTHETIC_REVIEWER"),authority_receipt_sha256:hash("SYNTHETIC_RBAC"),hy_token_sha256:b.hy_token_sha256,grant_receipt_sha256:grant,webhook_event_sha256:l.webhook_event_sha256,message_sha256:l.message_sha256,claimant_hmac:l.claimant_hmac,kid:l.kid,issuer_kid:l.issuer_kid,attestation_sha256:l.attestation_sha256,qualified_at_ms:Date.now()};
   assert.equal(await recordNeutralQualification(s.adapter,async()=>q,Date.now(),true),"QUALIFIED");
   const leaseToken=hash("SYNTHETIC_LEASE");assert.equal(await claimMockDispatch(s.adapter,()=>({inquiryId,expectedVersion:0,leaseToken,retryApproved:false}),Date.now,true),"LEASED");
   const calls=[];

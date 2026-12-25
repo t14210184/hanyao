@@ -13,7 +13,7 @@ type IssuedIdentity = Readonly<{
 }>;
 type ObservationReceipt = Readonly<IssuedIdentity & {
   inquiry_uuid: string; grant_receipt_sha256: string; authority_receipt_sha256: string;
-  capture_kind: "FIRST_PARTY_OBSERVED"; oppref: string; captured_at_ms: number;
+  capture_kind: "FIRST_PARTY_OBSERVED"; purpose_scope: "OAI_NEUTRAL_MEASUREMENT"; oppref: string; captured_at_ms: number;
 }>;
 type VerifiedObservation = (identity: IssuedIdentity) => Promise<ObservationReceipt | null>;
 type MeasurementState = "DISABLED" | "REJECTED" | "CONFLICT" | "BOUND" | "HOLD";
@@ -61,14 +61,14 @@ export async function issueNeutralLine(
     const obs = result ? {...result} : null;
     if (!obs || obs.request_id !== identity.request_id || obs.hy_token_sha256 !== identity.hy_token_sha256 ||
         obs.issued_at !== identity.issued_at || obs.channel !== identity.channel ||
-        obs.capture_kind !== "FIRST_PARTY_OBSERVED" || !validTime(obs.captured_at_ms) ||
+        obs.capture_kind !== "FIRST_PARTY_OBSERVED" || obs.purpose_scope !== "OAI_NEUTRAL_MEASUREMENT" || !validTime(obs.captured_at_ms) ||
         obs.captured_at_ms > issuedMs || !await current(db, issued, input)) return done("REJECTED");
     // The verified adapter supplies the original observation timestamp, never a
     // browser-supplied clock or assumed provider timestamp; retries cannot renew TTL.
     return done(await bindNeutralInquiry(db, async () => ({
       inquiry_uuid: obs.inquiry_uuid, hy_token_sha256: identity.hy_token_sha256,
       grant_receipt_sha256: obs.grant_receipt_sha256, authority_receipt_sha256: obs.authority_receipt_sha256,
-      capture_kind: obs.capture_kind, oppref: obs.oppref, captured_at_ms: obs.captured_at_ms,
+      capture_kind: obs.capture_kind, purpose_scope: obs.purpose_scope, oppref: obs.oppref, captured_at_ms: obs.captured_at_ms,
       expires_at_ms: obs.captured_at_ms + OAI_CLICK_TTL_MS,
     }), Date.now(), true,{lead_token:issued.lead_token,request_id:input.request_id,session_id:input.session_id,server_created_at:issued.server_created_at}));
   } catch {

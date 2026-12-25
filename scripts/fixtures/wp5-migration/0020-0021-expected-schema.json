@@ -1,7 +1,7 @@
 [
   {
     "table": "oai_neutral_bindings",
-    "sql": "CREATE TABLE oai_neutral_bindings(\n inquiry_uuid TEXT PRIMARY KEY NOT NULL REFERENCES oai_measurement_consent(inquiry_uuid),\n hy_token_sha256 TEXT NOT NULL UNIQUE CHECK(length(hy_token_sha256)=64 AND hy_token_sha256 NOT GLOB '*[^0-9a-f]*'),\n grant_receipt_sha256 TEXT NOT NULL CHECK(length(grant_receipt_sha256)=64 AND grant_receipt_sha256 NOT GLOB '*[^0-9a-f]*'), authority_receipt_sha256 TEXT NOT NULL UNIQUE CHECK(length(authority_receipt_sha256)=64 AND authority_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),\n capture_kind TEXT NOT NULL CHECK(capture_kind='FIRST_PARTY_OBSERVED'),\n oppref TEXT CHECK(oppref IS NULL OR (length(oppref) BETWEEN 1 AND 2048 AND length(trim(oppref))>0 AND instr(oppref,char(0))=0)),\n captured_at_ms INTEGER NOT NULL CHECK(typeof(captured_at_ms)='integer' AND captured_at_ms>=0), expires_at_ms INTEGER NOT NULL CHECK(typeof(expires_at_ms)='integer' AND expires_at_ms=captured_at_ms+2592000000)\n)",
+    "sql": "CREATE TABLE oai_neutral_bindings(\n inquiry_uuid TEXT PRIMARY KEY NOT NULL REFERENCES oai_measurement_consent(inquiry_uuid),\n hy_token_sha256 TEXT NOT NULL UNIQUE CHECK(length(hy_token_sha256)=64 AND hy_token_sha256 NOT GLOB '*[^0-9a-f]*'),\n grant_receipt_sha256 TEXT NOT NULL CHECK(length(grant_receipt_sha256)=64 AND grant_receipt_sha256 NOT GLOB '*[^0-9a-f]*'), authority_receipt_sha256 TEXT NOT NULL UNIQUE CHECK(length(authority_receipt_sha256)=64 AND authority_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),\n capture_kind TEXT NOT NULL CHECK(capture_kind='FIRST_PARTY_OBSERVED'),\n oppref TEXT CHECK(oppref IS NULL OR (length(oppref) BETWEEN 1 AND 2048 AND length(trim(oppref))>0 AND instr(oppref,char(0))=0)),\n captured_at_ms INTEGER NOT NULL CHECK(typeof(captured_at_ms)='integer' AND captured_at_ms>=0), expires_at_ms INTEGER NOT NULL CHECK(typeof(expires_at_ms)='integer' AND expires_at_ms=captured_at_ms+2592000000),\n issued_at_ms INTEGER NOT NULL CHECK(typeof(issued_at_ms)='integer' AND issued_at_ms>=captured_at_ms AND issued_at_ms<expires_at_ms),\n purpose_scope TEXT NOT NULL CHECK(purpose_scope='OAI_NEUTRAL_MEASUREMENT')\n)",
     "columns": [
       {
         "cid": 0,
@@ -63,6 +63,22 @@
         "cid": 7,
         "name": "expires_at_ms",
         "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 8,
+        "name": "issued_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 9,
+        "name": "purpose_scope",
+        "type": "TEXT",
         "notnull": 1,
         "dflt_value": null,
         "pk": 0
@@ -255,7 +271,7 @@
   },
   {
     "table": "oai_line_replay",
-    "sql": "CREATE TABLE oai_line_replay(\n webhook_event_sha256 TEXT PRIMARY KEY NOT NULL CHECK(length(webhook_event_sha256)=64 AND webhook_event_sha256 NOT GLOB '*[^0-9a-f]*'),message_sha256 TEXT NOT NULL CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),\n event_kind TEXT NOT NULL CHECK(event_kind IN ('message','unsend')),attestation_sha256 TEXT NOT NULL CHECK(length(attestation_sha256)=64 AND attestation_sha256 NOT GLOB '*[^0-9a-f]*'),\n issuer_kid TEXT NOT NULL CHECK(length(issuer_kid) BETWEEN 1 AND 64 AND issuer_kid NOT GLOB '*[^A-Za-z0-9._:-]*')\n)",
+    "sql": "CREATE TABLE oai_line_replay(\n webhook_event_sha256 TEXT PRIMARY KEY NOT NULL CHECK(length(webhook_event_sha256)=64 AND webhook_event_sha256 NOT GLOB '*[^0-9a-f]*'),message_sha256 TEXT NOT NULL CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),\n event_kind TEXT NOT NULL CHECK(event_kind IN ('message','unsend')),attestation_sha256 TEXT NOT NULL CHECK(length(attestation_sha256)=64 AND attestation_sha256 NOT GLOB '*[^0-9a-f]*'),\n issuer_kid TEXT NOT NULL CHECK(length(issuer_kid) BETWEEN 1 AND 64 AND issuer_kid NOT GLOB '*[^A-Za-z0-9._:-]*'),\n inquiry_uuid TEXT NOT NULL REFERENCES oai_neutral_bindings(inquiry_uuid),\n received_at_ms INTEGER NOT NULL CHECK(typeof(received_at_ms)='integer' AND received_at_ms>=0)\n)",
     "columns": [
       {
         "cid": 0,
@@ -296,9 +312,36 @@
         "notnull": 1,
         "dflt_value": null,
         "pk": 0
+      },
+      {
+        "cid": 5,
+        "name": "inquiry_uuid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 6,
+        "name": "received_at_ms",
+        "type": "INTEGER",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
       }
     ],
-    "foreignKeys": [],
+    "foreignKeys": [
+      {
+        "id": 0,
+        "seq": 0,
+        "table": "oai_neutral_bindings",
+        "from": "inquiry_uuid",
+        "to": "inquiry_uuid",
+        "on_update": "NO ACTION",
+        "on_delete": "NO ACTION",
+        "match": "NONE"
+      }
+    ],
     "indices": [
       {
         "name": "sqlite_autoindex_oai_line_replay_1",
@@ -317,7 +360,7 @@
   },
   {
     "table": "oai_line_unsend",
-    "sql": "CREATE TABLE oai_line_unsend(\n message_sha256 TEXT PRIMARY KEY NOT NULL CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),received_at_ms INTEGER NOT NULL CHECK(typeof(received_at_ms)='integer' AND received_at_ms>=0)\n)",
+    "sql": "CREATE TABLE oai_line_unsend(\n message_sha256 TEXT PRIMARY KEY NOT NULL CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),received_at_ms INTEGER NOT NULL CHECK(typeof(received_at_ms)='integer' AND received_at_ms>=0),inquiry_uuid TEXT NOT NULL REFERENCES oai_neutral_bindings(inquiry_uuid)\n)",
     "columns": [
       {
         "cid": 0,
@@ -334,9 +377,28 @@
         "notnull": 1,
         "dflt_value": null,
         "pk": 0
+      },
+      {
+        "cid": 2,
+        "name": "inquiry_uuid",
+        "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
       }
     ],
-    "foreignKeys": [],
+    "foreignKeys": [
+      {
+        "id": 0,
+        "seq": 0,
+        "table": "oai_neutral_bindings",
+        "from": "inquiry_uuid",
+        "to": "inquiry_uuid",
+        "on_update": "NO ACTION",
+        "on_delete": "NO ACTION",
+        "match": "NONE"
+      }
+    ],
     "indices": [
       {
         "name": "sqlite_autoindex_oai_line_unsend_1",
@@ -355,7 +417,7 @@
   },
   {
     "table": "oai_qualification_receipts",
-    "sql": "CREATE TABLE oai_qualification_receipts(\n inquiry_uuid TEXT PRIMARY KEY NOT NULL REFERENCES oai_line_claims(inquiry_uuid),\n receipt_sha256 TEXT NOT NULL UNIQUE CHECK(length(receipt_sha256)=64 AND receipt_sha256 NOT GLOB '*[^0-9a-f]*'),principal_sha256 TEXT NOT NULL CHECK(length(principal_sha256)=64 AND principal_sha256 NOT GLOB '*[^0-9a-f]*'),\n authority_receipt_sha256 TEXT NOT NULL UNIQUE CHECK(length(authority_receipt_sha256)=64 AND authority_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),hy_token_sha256 TEXT NOT NULL CHECK(length(hy_token_sha256)=64 AND hy_token_sha256 NOT GLOB '*[^0-9a-f]*'),\n grant_receipt_sha256 TEXT NOT NULL CHECK(length(grant_receipt_sha256)=64 AND grant_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),webhook_event_sha256 TEXT NOT NULL CHECK(length(webhook_event_sha256)=64 AND webhook_event_sha256 NOT GLOB '*[^0-9a-f]*'),message_sha256 TEXT NOT NULL CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),\n claimant_hmac TEXT NOT NULL CHECK(length(claimant_hmac)=64 AND claimant_hmac NOT GLOB '*[^0-9a-f]*'),kid TEXT NOT NULL CHECK(length(kid) BETWEEN 1 AND 64 AND length(trim(kid))>0 AND instr(kid,char(0))=0),qualified_at_ms INTEGER NOT NULL CHECK(typeof(qualified_at_ms)='integer' AND qualified_at_ms>=0),\n issuer_kid TEXT NOT NULL CHECK(length(issuer_kid) BETWEEN 1 AND 64 AND issuer_kid NOT GLOB '*[^A-Za-z0-9._:-]*'),\n attestation_sha256 TEXT NOT NULL CHECK(length(attestation_sha256)=64 AND attestation_sha256 NOT GLOB '*[^0-9a-f]*')\n)",
+    "sql": "CREATE TABLE oai_qualification_receipts(\n inquiry_uuid TEXT PRIMARY KEY NOT NULL REFERENCES oai_line_claims(inquiry_uuid),\n receipt_sha256 TEXT NOT NULL UNIQUE CHECK(length(receipt_sha256)=64 AND receipt_sha256 NOT GLOB '*[^0-9a-f]*'),principal_sha256 TEXT NOT NULL CHECK(length(principal_sha256)=64 AND principal_sha256 NOT GLOB '*[^0-9a-f]*'),\n authority_receipt_sha256 TEXT NOT NULL UNIQUE CHECK(length(authority_receipt_sha256)=64 AND authority_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),hy_token_sha256 TEXT NOT NULL CHECK(length(hy_token_sha256)=64 AND hy_token_sha256 NOT GLOB '*[^0-9a-f]*'),\n grant_receipt_sha256 TEXT NOT NULL CHECK(length(grant_receipt_sha256)=64 AND grant_receipt_sha256 NOT GLOB '*[^0-9a-f]*'),webhook_event_sha256 TEXT NOT NULL CHECK(length(webhook_event_sha256)=64 AND webhook_event_sha256 NOT GLOB '*[^0-9a-f]*'),message_sha256 TEXT NOT NULL CHECK(length(message_sha256)=64 AND message_sha256 NOT GLOB '*[^0-9a-f]*'),\n claimant_hmac TEXT NOT NULL CHECK(length(claimant_hmac)=64 AND claimant_hmac NOT GLOB '*[^0-9a-f]*'),kid TEXT NOT NULL CHECK(length(kid) BETWEEN 1 AND 64 AND length(trim(kid))>0 AND instr(kid,char(0))=0),qualified_at_ms INTEGER NOT NULL CHECK(typeof(qualified_at_ms)='integer' AND qualified_at_ms>=0),\n issuer_kid TEXT NOT NULL CHECK(length(issuer_kid) BETWEEN 1 AND 64 AND issuer_kid NOT GLOB '*[^A-Za-z0-9._:-]*'),\n attestation_sha256 TEXT NOT NULL CHECK(length(attestation_sha256)=64 AND attestation_sha256 NOT GLOB '*[^0-9a-f]*'),\n source_lifecycle_verified INTEGER NOT NULL CHECK(source_lifecycle_verified=1)\n)",
     "columns": [
       {
         "cid": 0,
@@ -457,6 +519,14 @@
         "cid": 12,
         "name": "attestation_sha256",
         "type": "TEXT",
+        "notnull": 1,
+        "dflt_value": null,
+        "pk": 0
+      },
+      {
+        "cid": 13,
+        "name": "source_lifecycle_verified",
+        "type": "INTEGER",
         "notnull": 1,
         "dflt_value": null,
         "pk": 0
